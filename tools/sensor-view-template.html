@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ACWA | Trạng thái giác quan thật</title>
+<style>
+:root{color-scheme:dark;--bg:#0b131c;--panel:#121f2c;--line:#2b4251;--text:#e6eef3;--muted:#a5bbc7;--cyan:#80decf;--amber:#ffc889}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font:15px system-ui,sans-serif;color:var(--text)}main{max-width:1200px;margin:auto;padding:20px}
+header{display:flex;justify-content:space-between;align-items:start;gap:14px;flex-wrap:wrap;margin-bottom:18px}h1{font-size:clamp(22px,3.5vw,36px);letter-spacing:-.03em;margin:6px 0}h2{font-size:18px;margin:0 0 10px}p{margin:7px 0;line-height:1.55}
+.kicker{font-size:11px;letter-spacing:.16em;color:var(--cyan);font-weight:700}.muted{color:var(--muted);font-size:13px}.badge{border:1px solid var(--line);border-radius:999px;padding:9px 13px;color:var(--cyan);font-weight:600;font-size:12px}
+.grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:12px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:16px;min-width:0}.canvasWrap{height:360px;position:relative;background:#080e16;border-radius:12px;overflow:hidden}canvas{width:100%;height:100%;display:block;touch-action:none}.label{position:absolute;bottom:12px;left:12px;color:var(--muted);font-size:12px;pointer-events:none}
+.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0}button,select{border:1px solid #426071;background:#1b3340;color:var(--text);border-radius:9px;padding:8px 11px;font:inherit;cursor:pointer}input[type=range]{accent-color:var(--cyan);min-width:0;flex:1}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--cyan)}.time{font-variant-numeric:tabular-nums;font-size:23px;font-weight:700;color:var(--cyan)}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:9px}.stat{background:#0f1a25;border-radius:8px;padding:10px;overflow-wrap:anywhere}.stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.stat span{font-size:12px;color:var(--muted)}
+.channel{display:grid;grid-template-columns:34px minmax(0,1fr) 67px;align-items:center;gap:8px;margin:7px 0;font-variant-numeric:tabular-nums;font-size:13px}.track{height:10px;border-radius:8px;background:#253846;overflow:hidden}.bar{height:100%;background:linear-gradient(90deg,#367c82,#96edcc);border-radius:8px}.num{text-align:right}.bands{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px;align-items:end;height:100px;margin-top:10px}.band{background:#638eb0;border-radius:3px 3px 0 0;min-height:0}.axis{display:flex;justify-content:space-between;font-size:10px;color:var(--muted)}details{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:13px;overflow-wrap:anywhere}summary{cursor:pointer}.callout{margin-top:13px;padding:12px;border-left:3px solid var(--amber);background:#1b2732;color:#c8d9df;font-size:13px}footer{font-size:12px;color:var(--muted);margin-top:12px}code{font-size:11px;overflow-wrap:anywhere}
+@media(max-width:760px){main{padding:10px}.grid{grid-template-columns:1fr}.canvasWrap{height:290px}.panel{padding:12px}.stats{gap:5px}.stat{padding:8px}.stat b{font-size:17px}.time{font-size:20px}#zoom{flex:1 1 105px;min-width:105px}#timeline{min-width:70px}}
+</style></head><body><main>
+<header><div><div class="kicker">ACWA WORLD · RC16 · DỮ LIỆU VẬT LÝ</div><h1>Một cảnh, hai giác quan</h1><p class="muted">Tọa độ 3D ước lượng và tín hiệu âm thanh gốc, đồng bộ trên một đồng hồ thiết bị.</p></div><div class="badge">PHÁT LẠI KẾT QUẢ THẬT · OFFLINE</div></header>
+<div class="grid"><section class="panel"><h2>Không gian tại từng thời điểm</h2><div class="canvasWrap"><canvas id="view" aria-label="Các điểm 3D ước lượng từ stereo tại thời điểm đang chọn"></canvas><span class="label">Kéo để xoay · chỉnh zoom · xanh xám = lịch sử</span></div>
+<div class="controls"><button id="play" aria-label="Phát">▶ Phát</button><button id="prev" aria-label="Lùi một bước">−1</button><button id="next" aria-label="Tiến một bước">+1</button><input id="timeline" type="range" min="0" max="79" step="1" value="0" aria-label="Thời điểm"><span class="time" id="time">0.00s</span></div>
+<div class="controls"><label for="zoom">Zoom</label><input id="zoom" type="range" min="0.5" max="3" step=".05" value="1" aria-label="Zoom"><button id="reset">Góc ban đầu</button><label><input type="checkbox" id="fixed"> Cố định tâm cảnh</label><label><input type="checkbox" id="history"> Xem quan sát trước</label></div>
+<div class="stats"><div class="stat"><b id="points">–</b><span>ô 5 cm hiện tại</span></div><div class="stat"><b id="rays">–</b><span>tia ước lượng</span></div><div class="stat"><b id="revisit">–</b><span>ô từng được thấy</span></div></div>
+<p class="muted">Mặc định chỉ bề mặt ước lượng stereo hiện tại. Bật lịch sử để xem điểm đã từng được quan sát (xanh xám), không khẳng định còn ở đó. Màu từ ảnh chiếu, có thể lệch bề mặt; đây không phải bản đồ laser chuẩn.</p>
+</section><section class="panel"><h2>Âm thanh trực tiếp</h2><p class="muted">8 kênh PCM gốc · 16 kHz · 0,5 giây trước thời điểm truy vấn</p><div id="channels"></div><div class="controls"><label for="channel">Dải tần của kênh</label><select id="channel" aria-label="Kênh âm thanh"></select></div><div id="bands" class="bands"></div><div class="axis"><span>0 Hz</span><span>8 kHz</span></div>
+<p class="muted" id="audioDetail">–</p><p class="callout">Không chuyển âm thanh thành chữ, không phát lại âm thanh gốc. Chỉ hiển thị số đo RMS, phổ tương đối và mức thay đổi; chưa biết người/vật nào phát tiếng.</p>
+</section></div>
+<details><summary>Thông tin kiểm chứng và giới hạn</summary><p>80 truy vấn RGB / 160 ảnh stereo / 79 cửa sổ âm thanh. Dữ liệu hiện tại gồm 44.110 token không gian và 632 token kênh âm thanh. Tọa độ là ước lượng trong hệ Basalt VIO được cung cấp; không có chuẩn đo độ sâu laser cho bản ghi này.</p><p>Tệp NPZ gốc: <code id="hash"></code></p><p>Nguồn: Project Aria Gen2 sample, Meta. Trình xem phát lại dữ liệu số đã xử lý, không tự inference, không tạo cảnh hay âm thanh mới. Chỉ dùng nghiên cứu riêng; điều khoản nguồn áp dụng.</p></details>
+<footer>ACWA-World research preview · Không phải AGI, không tuyên bố hiểu ngữ nghĩa toàn bộ thế giới.</footer></main>
+<script>
+'use strict';
+const DATA=/*__ACTUAL_DATA__*/;
+const decode = x=>{const s=atob(x.bytes),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);switch(x.dtype){case '<f8':return new Float64Array(b.buffer);case '<i8':return new BigInt64Array(b.buffer);case '<i4':return new Int32Array(b.buffer);default:return b;}};
+const a=Object.fromEntries(Object.entries(DATA.arrays).map(([k,v])=>[k,decode(v)]));
+const $=id=>document.getElementById(id),canvas=$('view'),ctx=canvas.getContext('2d'),N=DATA.metadata.queries,first=Number(a.frame[0]);let ix=0,yaw=.45,pitch=-.25,zoom=1,playing=false,timer=null,drag=null;
+const tm=i=>(Number(a.frame[i*5])-first)/1e9;
+$('hash').textContent=DATA.npz_sha256;$('timeline').max=N-1;
+for(let c=0;c<8;c++){$('channel').add(new Option('Kênh '+(c+1),c));const row=document.createElement('div');row.className='channel';row.innerHTML='<span>CH '+(c+1)+'</span><div class="track"><div class="bar" id="bar'+c+'"></div></div><span class="num" id="rms'+c+'">–</span>';$('channels').appendChild(row);}
+const globalMin=[Infinity,Infinity,Infinity],globalMax=[-Infinity,-Infinity,-Infinity];
+for(let i=0;i<a.xyz_m.length;i++){const c=i%3;globalMin[c]=Math.min(globalMin[c],a.xyz_m[i]);globalMax[c]=Math.max(globalMax[c],a.xyz_m[i]);}
+// Show the most populated real query initially for inspection, not a quality claim.
+for(let i=1;i<N;i++)if(a.offsets[i+1]-a.offsets[i]>a.offsets[ix+1]-a.offsets[ix])ix=i;
+const globalCenter=globalMin.map((v,c)=>(v+globalMax[c])/2);const globalSpan=Math.max(...globalMax.map((v,c)=>v-globalMin[c]));
+function draw(){
+ const dpr=Math.min(devicePixelRatio||1,2),w=canvas.clientWidth,h=canvas.clientHeight;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#080e16';ctx.fillRect(0,0,w,h);
+ const lo=Number(a.offsets[ix]),hi=Number(a.offsets[ix+1]);if(hi<=lo){ctx.fillStyle='#a5bbc7';ctx.fillText('Không có điểm hiện tại',15,35);return;}
+ const mins=[Infinity,Infinity,Infinity],maxs=[-Infinity,-Infinity,-Infinity];
+ for(let k=lo;k<hi;k++)for(let c=0;c<3;c++){const v=a.xyz_m[k*3+c];mins[c]=Math.min(mins[c],v);maxs[c]=Math.max(maxs[c],v);}
+ const useHistory=$('history').checked;
+ const prior=new Map(),current=new Set(),key=k=>a.voxel_key[k*3]+','+a.voxel_key[k*3+1]+','+a.voxel_key[k*3+2];
+ for(let k=lo;k<hi;k++)current.add(key(k));
+ if(useHistory){for(let k=0;k<lo;k++){const k0=key(k);if(!current.has(k0))prior.set(k0,k);}
+ for(const k of prior.values())for(let c=0;c<3;c++){const v=a.xyz_m[k*3+c];mins[c]=Math.min(mins[c],v);maxs[c]=Math.max(maxs[c],v);}}
+ const fixed=$('fixed').checked,center=fixed?globalCenter:mins.map((v,c)=>(v+maxs[c])/2),span=fixed?globalSpan:Math.max(.2,...maxs.map((v,c)=>v-mins[c]));
+ const s=Math.min(w,h)*.68/span*zoom,cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+ const pts=[];
+ for(const k of [...prior.values(),...Array.from({length:hi-lo},(_,j)=>lo+j)]){const x=a.xyz_m[k*3]-center[0],y=a.xyz_m[k*3+1]-center[1],z=a.xyz_m[k*3+2]-center[2];const px=cy*x-sy*y,py=sy*x+cy*y;const v=cp*z-sp*py,dep=sp*z+cp*py;pts.push([dep,w/2+px*s,h/2-v*s,k]);}
+ pts.sort((p,q)=>p[0]-q[0]);const radius=Math.max(1.4,Math.min(4.5,s*.05));
+ for(const p of pts){const k=p[3]*3;ctx.fillStyle=p[3]<lo?'#406274':'rgb('+Math.round(a.color_mean[k])+','+Math.round(a.color_mean[k+1])+','+Math.round(a.color_mean[k+2])+')';ctx.fillRect(p[1]-radius/2,p[2]-radius/2,radius,radius);}
+ ctx.fillStyle='#8da9b8';ctx.font='12px system-ui';ctx.fillText('Tọa độ mét · '+(fixed?'tâm cố định':'tâm truy vấn')+(useHistory?' · '+prior.size+' ô lịch sử':''),12,20);if(s>=6&&s<=w*.5){ctx.strokeStyle='#8da9b8';ctx.beginPath();ctx.moveTo(w-s-14,29);ctx.lineTo(w-14,29);ctx.stroke();ctx.fillText('1 m',w-37,23);}
+}
+function update(){
+ const lo=Number(a.offsets[ix]),hi=Number(a.offsets[ix+1]);$('timeline').value=ix;$('time').textContent=tm(ix).toFixed(2)+'s';$('points').textContent=(hi-lo).toLocaleString('vi-VN');
+ let rays=0,rev=0;for(let k=lo;k<hi;k++){rays+=a.sampled_ray_count[k];if(a.distinct_frame_support[k]>1)rev++;}$('rays').textContent=rays.toLocaleString('vi-VN');$('revisit').textContent=rev.toLocaleString('vi-VN');
+ for(let c=0;c<8;c++){const j=(ix*8+c)*26,v=a.audio_values[j],ok=a.audio_valid[j];$('rms'+c).textContent=ok?v.toFixed(1)+' dBFS':'—';$('bar'+c).style.width=ok?Math.max(0,Math.min(100,(v+90)/90*100))+'%':'0%';}
+ const ch=Number($('channel').value),j=(ix*8+ch)*26,t=ix*5,valid=!!a.audio_valid[j];$('bands').replaceChildren();
+ const vals=Array.from({length:11},(_,n)=>a.audio_values[j+2+n]);const lower=valid?Math.min(...vals):0,upper=valid?Math.max(...vals):1;
+ for(let n=0;n<11;n++){const el=document.createElement('div');el.className='band';el.style.height=valid?Math.max(3,(vals[n]-lower)/Math.max(.01,upper-lower)*100)+'%':'0%';el.title=valid?DATA.metadata.audio_band_edges_hz[n]+'–'+DATA.metadata.audio_band_edges_hz[n+1]+' Hz: '+vals[n].toFixed(2)+' relative dB':'Thiếu dữ liệu';$('bands').appendChild(el);}
+ $('audioDetail').textContent=valid?'Kênh '+(ch+1)+': centroid '+(a.audio_valid[j+13]?a.audio_values[j+13].toFixed(0)+' Hz':'—')+' · độ trễ cửa sổ '+(Number(a.audio_timing[t+4])/1e6).toFixed(3)+' ms. Cột phổ chuẩn hóa trong riêng cửa sổ này.':'Không có cửa sổ âm thanh đủ điều kiện tại thời điểm này.';
+ draw();
+}
+function setIndex(v){ix=Math.max(0,Math.min(N-1,v));update();}
+function stop(){playing=false;clearTimeout(timer);$('play').textContent='▶ Phát';}
+function schedule(){if(!playing)return;if(ix===N-1){stop();return;}timer=setTimeout(()=>{setIndex(ix+1);schedule();},Math.max(1,(tm(ix+1)-tm(ix))*1000));}
+$('play').onclick=()=>{if(playing){stop();return;}if(ix===N-1)setIndex(0);playing=true;$('play').textContent='❚❚ Dừng';schedule();};
+$('timeline').oninput=e=>{stop();setIndex(Number(e.target.value));};$('prev').onclick=()=>{stop();setIndex(ix-1);};$('next').onclick=()=>{stop();setIndex(ix+1);};$('channel').onchange=update;$('fixed').onchange=draw;$('history').onchange=draw;$('zoom').oninput=e=>{zoom=Number(e.target.value);draw();};$('reset').onclick=()=>{yaw=.45;pitch=-.25;zoom=1;$('zoom').value=1;draw();};
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY];});canvas.addEventListener('pointermove',e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*.01;pitch=Math.max(-1.5,Math.min(1.5,pitch+(e.clientY-drag[1])*.01));drag=[e.clientX,e.clientY];draw();});canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('pointercancel',()=>drag=null);
+window.addEventListener('resize',draw);update();
+</script></body></html>
