@@ -1,0 +1,4 @@
+Qwen is licensed under the Qwen RESEARCH LICENSE AGREEMENT, Copyright (c) Alibaba Cloud. All Rights Reserved.
+Local thinker-only configuration and NF4 runtime quantization are modifications used for private non-commercial research; this is not an official Qwen distribution. No original model weights bundled.
+
+ACWA implements the readout, local configuration generation and runtime quantization; the original downloaded Qwen files are verified and left unmodified.

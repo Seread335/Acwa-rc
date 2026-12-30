@@ -1,0 +1,656 @@
+{
+  "salt": "ACWA-native-learn-v1-20261230",
+  "tags": [
+    "event recall",
+    "object permanence",
+    "collision",
+    "action counting",
+    "sequencing",
+    "spatial relations",
+    "state recognition",
+    "action recognition"
+  ],
+  "selection_rule": "metadata only fixed hash; no cup game/cut frame, 7-23s, annotated actual sound and target question tag, excluded every prior known MC/sample and point tracking train+valid IDs; official train and valid separate, no participant-level claims; reserve metadata IDs selected but no media/answers accessed for evaluation",
+  "rows": [
+    {
+      "id": "video_7476",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "event recall",
+      "round": 0,
+      "duration": 22.38287768146112
+    },
+    {
+      "id": "video_4782",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "object permanence",
+      "round": 0,
+      "duration": 17.589744287244102
+    },
+    {
+      "id": "video_2352",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "collision",
+      "round": 0,
+      "duration": 22.033789124535485
+    },
+    {
+      "id": "video_10463",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "action counting",
+      "round": 0,
+      "duration": 12.89830003255415
+    },
+    {
+      "id": "video_3424",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "sequencing",
+      "round": 0,
+      "duration": 20.733333333333334
+    },
+    {
+      "id": "video_9822",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "spatial relations",
+      "round": 0,
+      "duration": 20.099000434257643
+    },
+    {
+      "id": "video_5428",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "state recognition",
+      "round": 0,
+      "duration": 11.989299650407322
+    },
+    {
+      "id": "video_2897",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "action recognition",
+      "round": 0,
+      "duration": 15.248566737438544
+    },
+    {
+      "id": "video_10618",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "event recall",
+      "round": 1,
+      "duration": 22.75881108694769
+    },
+    {
+      "id": "video_10207",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "object permanence",
+      "round": 1,
+      "duration": 21.130000335004734
+    },
+    {
+      "id": "video_8054",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "collision",
+      "round": 1,
+      "duration": 22.560899385297258
+    },
+    {
+      "id": "video_426",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "action counting",
+      "round": 1,
+      "duration": 17.078310890578624
+    },
+    {
+      "id": "video_8066",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "sequencing",
+      "round": 1,
+      "duration": 17.133333333333333
+    },
+    {
+      "id": "video_7264",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "spatial relations",
+      "round": 1,
+      "duration": 20.849155027158726
+    },
+    {
+      "id": "video_2962",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "state recognition",
+      "round": 1,
+      "duration": 19.0
+    },
+    {
+      "id": "video_9387",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "action recognition",
+      "round": 1,
+      "duration": 22.699399633391856
+    },
+    {
+      "id": "video_1645",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "event recall",
+      "round": 2,
+      "duration": 22.537299368595846
+    },
+    {
+      "id": "video_5352",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "object permanence",
+      "round": 2,
+      "duration": 19.07875586146612
+    },
+    {
+      "id": "video_10969",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "collision",
+      "round": 2,
+      "duration": 16.26098936861124
+    },
+    {
+      "id": "video_1201",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "action counting",
+      "round": 2,
+      "duration": 19.84825537829071
+    },
+    {
+      "id": "video_4128",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "sequencing",
+      "round": 2,
+      "duration": 13.931533503463806
+    },
+    {
+      "id": "video_4913",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "spatial relations",
+      "round": 2,
+      "duration": 14.733244345460713
+    },
+    {
+      "id": "video_9729",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "state recognition",
+      "round": 2,
+      "duration": 11.528955909430751
+    },
+    {
+      "id": "video_6141",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "action recognition",
+      "round": 2,
+      "duration": 21.133333333333333
+    },
+    {
+      "id": "video_5050",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "event recall",
+      "round": 3,
+      "duration": 20.200889182811846
+    },
+    {
+      "id": "video_11484",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "object permanence",
+      "round": 3,
+      "duration": 18.86095569065948
+    },
+    {
+      "id": "video_2173",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "collision",
+      "round": 3,
+      "duration": 19.409677641051214
+    },
+    {
+      "id": "video_6750",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "action counting",
+      "round": 3,
+      "duration": 12.795711072999518
+    },
+    {
+      "id": "video_4005",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "sequencing",
+      "round": 3,
+      "duration": 14.335722468335822
+    },
+    {
+      "id": "video_1411",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "spatial relations",
+      "round": 3,
+      "duration": 18.195266946601198
+    },
+    {
+      "id": "video_2057",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "state recognition",
+      "round": 3,
+      "duration": 20.54063391259399
+    },
+    {
+      "id": "video_7404",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "action recognition",
+      "round": 3,
+      "duration": 17.838655904907338
+    },
+    {
+      "id": "video_7125",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "event recall",
+      "round": 4,
+      "duration": 21.897144632743725
+    },
+    {
+      "id": "video_2425",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "object permanence",
+      "round": 4,
+      "duration": 16.89654412699022
+    },
+    {
+      "id": "video_3414",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "collision",
+      "round": 4,
+      "duration": 12.487177639322924
+    },
+    {
+      "id": "video_11006",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "action counting",
+      "round": 4,
+      "duration": 12.39977768342929
+    },
+    {
+      "id": "video_102",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "sequencing",
+      "round": 4,
+      "duration": 11.698333233847487
+    },
+    {
+      "id": "video_10123",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "spatial relations",
+      "round": 4,
+      "duration": 15.510255928650002
+    },
+    {
+      "id": "video_667",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "state recognition",
+      "round": 4,
+      "duration": 17.226122090670483
+    },
+    {
+      "id": "video_869",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "action recognition",
+      "round": 4,
+      "duration": 19.88522196708849
+    },
+    {
+      "id": "video_10817",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "event recall",
+      "round": 5,
+      "duration": 19.62076715644566
+    },
+    {
+      "id": "video_10263",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "object permanence",
+      "round": 5,
+      "duration": 14.395000210688845
+    },
+    {
+      "id": "video_7673",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "collision",
+      "round": 5,
+      "duration": 12.63400011301314
+    },
+    {
+      "id": "video_3018",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "action counting",
+      "round": 5,
+      "duration": 19.127244433537882
+    },
+    {
+      "id": "video_7792",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "sequencing",
+      "round": 5,
+      "duration": 11.41614468714427
+    },
+    {
+      "id": "video_6252",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "spatial relations",
+      "round": 5,
+      "duration": 18.950211562749992
+    },
+    {
+      "id": "video_600",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "state recognition",
+      "round": 5,
+      "duration": 19.727877290568944
+    },
+    {
+      "id": "video_7396",
+      "split": "train",
+      "role": "train",
+      "selection_tag": "action recognition",
+      "round": 5,
+      "duration": 10.791666439020263
+    },
+    {
+      "id": "video_4593",
+      "split": "valid",
+      "role": "dev",
+      "selection_tag": "event recall",
+      "round": 0,
+      "duration": 20.232477258085297
+    },
+    {
+      "id": "video_2556",
+      "split": "valid",
+      "role": "dev",
+      "selection_tag": "object permanence",
+      "round": 0,
+      "duration": 20.039133041624105
+    },
+    {
+      "id": "video_10094",
+      "split": "valid",
+      "role": "dev",
+      "selection_tag": "collision",
+      "round": 0,
+      "duration": 18.066666666666666
+    },
+    {
+      "id": "video_8686",
+      "split": "valid",
+      "role": "dev",
+      "selection_tag": "action counting",
+      "round": 0,
+      "duration": 12.983432928792263
+    },
+    {
+      "id": "video_9006",
+      "split": "valid",
+      "role": "dev",
+      "selection_tag": "sequencing",
+      "round": 0,
+      "duration": 10.833333333333334
+    },
+    {
+      "id": "video_6707",
+      "split": "valid",
+      "role": "dev",
+      "selection_tag": "spatial relations",
+      "round": 0,
+      "duration": 14.423533516843209
+    },
+    {
+      "id": "video_6949",
+      "split": "valid",
+      "role": "dev",
+      "selection_tag": "state recognition",
+      "round": 0,
+      "duration": 17.333333333333332
+    },
+    {
+      "id": "video_8132",
+      "split": "valid",
+      "role": "dev",
+      "selection_tag": "action recognition",
+      "round": 0,
+      "duration": 13.61333321878022
+    },
+    {
+      "id": "video_7638",
+      "split": "valid",
+      "role": "dev",
+      "selection_tag": "event recall",
+      "round": 1,
+      "duration": 10.1
+    },
+    {
+      "id": "video_2201",
+      "split": "valid",
+      "role": "dev",
+      "selection_tag": "object permanence",
+      "round": 1,
+      "duration": 14.357422662357305
+    },
+    {
+      "id": "video_5238",
+      "split": "valid",
+      "role": "dev",
+      "selection_tag": "collision",
+      "round": 1,
+      "duration": 14.832289193394857
+    },
+    {
+      "id": "video_3378",
+      "split": "valid",
+      "role": "dev",
+      "selection_tag": "action counting",
+      "round": 1,
+      "duration": 16.066666666666666
+    },
+    {
+      "id": "video_5563",
+      "split": "valid",
+      "role": "dev",
+      "selection_tag": "sequencing",
+      "round": 1,
+      "duration": 14.83042245767195
+    },
+    {
+      "id": "video_1529",
+      "split": "valid",
+      "role": "dev",
+      "selection_tag": "spatial relations",
+      "round": 1,
+      "duration": 11.855300323016738
+    },
+    {
+      "id": "video_3972",
+      "split": "valid",
+      "role": "dev",
+      "selection_tag": "state recognition",
+      "round": 1,
+      "duration": 20.466666666666665
+    },
+    {
+      "id": "video_8711",
+      "split": "valid",
+      "role": "dev",
+      "selection_tag": "action recognition",
+      "round": 1,
+      "duration": 20.093333195821735
+    },
+    {
+      "id": "video_5559",
+      "split": "valid",
+      "role": "reserve",
+      "selection_tag": "event recall",
+      "round": 0,
+      "duration": 19.387577637296328
+    },
+    {
+      "id": "video_9276",
+      "split": "valid",
+      "role": "reserve",
+      "selection_tag": "object permanence",
+      "round": 0,
+      "duration": 16.351144730760257
+    },
+    {
+      "id": "video_5536",
+      "split": "valid",
+      "role": "reserve",
+      "selection_tag": "collision",
+      "round": 0,
+      "duration": 17.99446611608854
+    },
+    {
+      "id": "video_8082",
+      "split": "valid",
+      "role": "reserve",
+      "selection_tag": "action counting",
+      "round": 0,
+      "duration": 22.632999727004265
+    },
+    {
+      "id": "video_3007",
+      "split": "valid",
+      "role": "reserve",
+      "selection_tag": "sequencing",
+      "round": 0,
+      "duration": 18.719633105906837
+    },
+    {
+      "id": "video_4835",
+      "split": "valid",
+      "role": "reserve",
+      "selection_tag": "spatial relations",
+      "round": 0,
+      "duration": 15.012088758375157
+    },
+    {
+      "id": "video_1101",
+      "split": "valid",
+      "role": "reserve",
+      "selection_tag": "state recognition",
+      "round": 0,
+      "duration": 18.23733301770883
+    },
+    {
+      "id": "video_11556",
+      "split": "valid",
+      "role": "reserve",
+      "selection_tag": "action recognition",
+      "round": 0,
+      "duration": 12.866666666666667
+    },
+    {
+      "id": "video_7559",
+      "split": "valid",
+      "role": "reserve",
+      "selection_tag": "event recall",
+      "round": 1,
+      "duration": 22.569700389069006
+    },
+    {
+      "id": "video_2163",
+      "split": "valid",
+      "role": "reserve",
+      "selection_tag": "object permanence",
+      "round": 1,
+      "duration": 11.433333333333334
+    },
+    {
+      "id": "video_8897",
+      "split": "valid",
+      "role": "reserve",
+      "selection_tag": "collision",
+      "round": 1,
+      "duration": 12.388188540727144
+    },
+    {
+      "id": "video_6942",
+      "split": "valid",
+      "role": "reserve",
+      "selection_tag": "action counting",
+      "round": 1,
+      "duration": 11.573622113085893
+    },
+    {
+      "id": "video_1853",
+      "split": "valid",
+      "role": "reserve",
+      "selection_tag": "sequencing",
+      "round": 1,
+      "duration": 13.310444515110376
+    },
+    {
+      "id": "video_4641",
+      "split": "valid",
+      "role": "reserve",
+      "selection_tag": "spatial relations",
+      "round": 1,
+      "duration": 20.9
+    },
+    {
+      "id": "video_7160",
+      "split": "valid",
+      "role": "reserve",
+      "selection_tag": "state recognition",
+      "round": 1,
+      "duration": 20.6
+    },
+    {
+      "id": "video_6650",
+      "split": "valid",
+      "role": "reserve",
+      "selection_tag": "action recognition",
+      "round": 1,
+      "duration": 20.840577254858133
+    }
+  ]
+}

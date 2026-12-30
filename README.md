@@ -1,52 +1,37 @@
-# ACWA-World — RC16 Research Preview
-**Public code and checkpoints | 0.1.0rc16 | 30 December 2026**
+# ACWA-Sense 0.4 — independent research review candidate
 
-## What is ACWA?
+ACWA = Adaptive Class Weight Adjustment, a research project evolving from adaptive class weighting into learned reliability and audiovisual memory. This version is a small learned joint memory on a frozen Qwen2.5-Omni-3B Thinker. The included code and ACWA weights are real, and were trained and evaluated on real recordings. This is not a stand-alone foundation model or AGI. The Qwen base has 4,703,464,448 original Thinker parameters; ACWA's joint learned readout contains 40,771 parameters per seed (three-seed ensemble). Qwen weights were not trained by ACWA and are not distributed here.
 
-ACWA-World is an experimental continuous sensory-state and memory system. It evolved from the Adaptive Class Weight Adjustment (ACWA) project: instead of adjusting class weights alone, the research now investigates how to allocate trust to current observations, historical observations and different sensory streams. The original classification loss is not a direct component of RC16 and its contribution to RC16 accuracy has not been established.
+## What you can do
 
-ACWA links calibrated physical observations across time, keeps current evidence separate from historical estimates, and exposes numeric spatial and acoustic tokens. It uses classical geometry and signal processing plus small, real-data-trained neural heads; it is **not** a unified multimodal foundation model or AGI.
+- Ingest a local 7–23 second video with audio: native visual/audio encoders consume the actual pixels and waveform, with no speech transcription. The visual stream is sampled at ~1 Hz using source timestamps; this is offline clip processing, not real-time continuous video or metric 3D reconstruction.
+- Search the stored memory for one of 45 learned action/sound labels and rank candidate 2-second time intervals. Results are not calibrated event detections and must not be interpreted as proof an event exists or is absent.
+- Compare three-choice answers from ACWA's trained joint memory, a learned question-only control, and the same native Omni model. These results are not guaranteed correct; the readout is trained on three-choice questions, not general language generation.
+- Inspect ordinary native Omni code and optional earlier chunk-based native-memory example. This is distinct from the learned whole-clip readout used in evaluation.
 
-| Release component | Contents |
-|---|---|
-| Algorithm | Causal world state, stereo and LiDAR geometry, memory, native audio descriptors and evidence reader |
-| Models | Three 13→32→1 reliability families; two audio onset/activity heads |
-| Checkpoints | Four original NPZ files containing 10,339 learned scalars across independent heads |
+## Setup
 
-The research reference 1.21.8 remains unchanged. RC16 is a runnable implementation preview, not a claim of superior general accuracy. It does not infer metric 3D from an arbitrary monocular MP4, transcribe speech, identify arbitrary acoustic sources or understand video semantics.
+Tested environment: Linux x86-64, Python 3.12, CPU Torch 2.7.1, FFmpeg and FFprobe, curl, approximately 10 GB of model files, peak process memory around 7–8 GiB. Allow 12 GB RAM and at least 18 GB available disk for setup/cache overhead. Windows native is untested; WSL2 with Ubuntu may work but has not been verified. CPU-only inference depends on bitsandbytes support and CPU capabilities. Input clips must contain aligned audio/video streams (start-time offset below 75 ms).
 
-## Install and verify
-Use Python 3.12 x64 (fresh Linux installation was tested; Windows/Android device installation was not). From the repository directory:
+Use a dedicated directory on your own computer; install FFmpeg, curl, Python 3 and venv from your OS package manager. In the project folder:
+
 ```sh
-python -m venv .venv
-# Linux/macOS
-source .venv/bin/activate
-# Windows PowerShell instead: .venv\Scripts\Activate.ps1
-python -m pip install -e .
-python tools/verify_release.py
-python -m acwa_world --help
+sh SETUP-LINUX.sh
+. .venv/bin/activate
+python reviewer_cli.py list-events
+python reviewer_cli.py ingest --video /path/to/your-actual-video.mp4 --cache my-memory
+python reviewer_cli.py search --cache my-memory --event "action: Indicating a region with the hand"
+python reviewer_cli.py compare --cache my-memory --question "Write your own question about the clip" --choices "First answer" "Second answer" "Third answer"
 ```
-For calibrated stereo: `python -m pip install -e ".[stereo]"`.
-For native Aria with matching VRS/pose: `python -m pip install -e ".[aria]"`.
-The downloadable public repository does **not** bundle raw or derived third-party recording samples or private viewer data. Supply compatible, authorized, genuinely recorded inputs. No synthetic data are claimed.
 
-## Run inference on real audio
-Provide your own authorized actual recording as 24 kHz, stereo, signed 16-bit PCM WAV:
-```sh
-python -m acwa_world audio-events --wav your-recording.wav --out audio_result --mode temporal --stream
-```
-This returns experimental annotation-onset and activity probabilities from waveform features, not transcription or audio classes. It is domain-sensitive. For an optional exact *noncommercial research* public source recording, install FFmpeg/ffprobe and run:
-```sh
-python tools/refetch_audio_example.py audio_original
-python -m acwa_world audio-events --wav audio_original/P15_01-actual-24k.wav --out audio_result --mode temporal --stream
-```
-The downloader verifies the original publisher bytes and the converted PCM hashes. This sample was seen in development, not independent evaluation.
+The last command is a usage template, not data or a benchmark result. Use a real video and your own real observations. Ingest and compare load the pinned Qwen model locally; search does not need to load Qwen again. Inference does not upload the clip or call an API. Cache files contain numerical features derived from your input and should be kept private.
 
-## Other genuine inputs
+If setup fails, share the error message along with OS, CPU and Python version, not private media or caches. Reviewers should record the source/time where an event actually occurred, evaluate all relevant results including mistakes, and compare with conventional approaches. See RESULTS.md for verified evaluation and limitations.
 
-- `python -m acwa_world stereo --help`: rectified, calibrated, synchronized stereo pairs with measured/estimated pose and timestamps. Manifest fields: inspect `acwa_world/stereo.py`; do not invent calibration or pose. Default fixed mode is ordinary geometry/memory, learned forest/multisite modes experimental.
-- `python tools/refetch_arkit.py --help` and `python -m acwa_world arkit --help`: native ARKitScenes with matching depth, confidence, calibration and pose, or your compatible real dataset.
-- `python -m acwa_world aria --help`: native synchronized VRS and compatible estimated device poses; `--stream --tokens` creates chronological spatial/acoustic evidence, not semantic embeddings. Pose is an input; not live pose estimation.
-- `python -m acwa_world replay-evidence --help`: inspect/replay already computed sensor tokens; it is not new inference.
+## Licensing and data
 
-See [MODEL-CARD.md](MODEL-CARD.md), [HUONG-DAN.md](HUONG-DAN.md), [DATA-AND-LICENSES.md](DATA-AND-LICENSES.md) and [evidence/RC16-validation.md](evidence/RC16-validation.md). This is research-only; not suitable for safety-critical decisions.
+Qwen2.5-Omni-3B, official revision `f75b40e3da2003cdd6e1829b1f420ca70797c34e`, is subject to the Qwen Research License Agreement (non-commercial research use). See LICENSE-QWEN.txt and NOTICE.txt. The setup script downloads the two original official model shards, verifies publisher hashes, and creates a local Thinker-only index; no Qwen weights are distributed here. See https://huggingface.co/Qwen/Qwen2.5-Omni-3B.
+
+Data: Google DeepMind Perception Test (CC BY 4.0), https://github.com/google-deepmind/perception_test. Actual publisher recordings and human annotations were used for training/evaluation; no synthetic data. No raw recording, question/answer annotations, or derived individual clip cache is included. The proposed review package is not yet publicly licensed or authorized for redistribution; publication terms must be approved by the ACWA project owner.
+
+This is a private candidate for review, not an approved public release.
