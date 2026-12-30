@@ -1,37 +1,125 @@
-# ACWA-Sense 0.4 — independent research review candidate
+# ACWA-Sense 0.4
 
-ACWA = Adaptive Class Weight Adjustment, a research project evolving from adaptive class weighting into learned reliability and audiovisual memory. This version is a small learned joint memory on a frozen Qwen2.5-Omni-3B Thinker. The included code and ACWA weights are real, and were trained and evaluated on real recordings. This is not a stand-alone foundation model or AGI. The Qwen base has 4,703,464,448 original Thinker parameters; ACWA's joint learned readout contains 40,771 parameters per seed (three-seed ensemble). Qwen weights were not trained by ACWA and are not distributed here.
+**A lightweight, trainable audiovisual memory for multimodal models.**
 
-## What you can do
+[Tiếng Việt](README-VI.md) · [Evaluation](RESULTS.md) · [Practical test](tests/practical_review.py)
 
-- Ingest a local 7–23 second video with audio: native visual/audio encoders consume the actual pixels and waveform, with no speech transcription. The visual stream is sampled at ~1 Hz using source timestamps; this is offline clip processing, not real-time continuous video or metric 3D reconstruction.
-- Search the stored memory for one of 45 learned action/sound labels and rank candidate 2-second time intervals. Results are not calibrated event detections and must not be interpreted as proof an event exists or is absent.
-- Compare three-choice answers from ACWA's trained joint memory, a learned question-only control, and the same native Omni model. These results are not guaranteed correct; the readout is trained on three-choice questions, not general language generation.
-- Inspect ordinary native Omni code and optional earlier chunk-based native-memory example. This is distinct from the learned whole-clip readout used in evaluation.
+ACWA-Sense explores how a multimodal model can retain, retrieve and reason over sensory observations. It connects directly to the visual and acoustic encoders of a frozen foundation model, rather than converting audio into text first.
 
-## Setup
+Version 0.4 is a research release built on Qwen2.5-Omni-3B. It provides a learned memory, a temporal event-retrieval interface and a three-choice question-answering comparison. It is intended for experiments and independent evaluation.
 
-Tested environment: Linux x86-64, Python 3.12, CPU Torch 2.7.1, FFmpeg and FFprobe, curl, approximately 10 GB of model files, peak process memory around 7–8 GiB. Allow 12 GB RAM and at least 18 GB available disk for setup/cache overhead. Windows native is untested; WSL2 with Ubuntu may work but has not been verified. CPU-only inference depends on bitsandbytes support and CPU capabilities. Input clips must contain aligned audio/video streams (start-time offset below 75 ms).
+## Architecture
 
-Use a dedicated directory on your own computer; install FFmpeg, curl, Python 3 and venv from your OS package manager. In the project folder:
-
-```sh
-sh SETUP-LINUX.sh
-. .venv/bin/activate
-python reviewer_cli.py list-events
-python reviewer_cli.py ingest --video /path/to/your-actual-video.mp4 --cache my-memory
-python reviewer_cli.py search --cache my-memory --event "action: Indicating a region with the hand"
-python reviewer_cli.py compare --cache my-memory --question "Write your own question about the clip" --choices "First answer" "Second answer" "Third answer"
+```text
+Video + native audio
+        │
+        ▼
+Frozen Qwen Omni sensory encoders
+        │
+        ▼
+Time-indexed audiovisual tokens
+        │
+        ▼
+ACWA learned memory
+        │
+        ├── Temporal event retrieval
+        └── Question-answering readout
 ```
 
-The last command is a usage template, not data or a benchmark result. Use a real video and your own real observations. Ingest and compare load the pinned Qwen model locally; search does not need to load Qwen again. Inference does not upload the clip or call an API. Cache files contain numerical features derived from your input and should be kept private.
+| Component | Parameters |
+| --- | ---: |
+| Qwen Omni Thinker (frozen) | 4,703,464,448 |
+| ACWA joint readout | 40,771 per model |
+| ACWA three-model ensemble | 122,313 |
 
-If setup fails, share the error message along with OS, CPU and Python version, not private media or caches. Reviewers should record the source/time where an event actually occurred, evaluate all relevant results including mistakes, and compare with conventional approaches. See RESULTS.md for verified evaluation and limitations.
+The repository includes ACWA's trained weights, source code, and evaluation scripts. The foundation model is downloaded separately from its official source.
 
-## Licensing and data
+## Quick start
 
-Qwen2.5-Omni-3B, official revision `f75b40e3da2003cdd6e1829b1f420ca70797c34e`, is subject to the Qwen Research License Agreement (non-commercial research use). See LICENSE-QWEN.txt and NOTICE.txt. The setup script downloads the two original official model shards, verifies publisher hashes, and creates a local Thinker-only index; no Qwen weights are distributed here. See https://huggingface.co/Qwen/Qwen2.5-Omni-3B.
+**Requirements:** Linux x86-64, Python 3.12, FFmpeg/FFprobe, curl, 12 GB RAM recommended, at least 18 GB free disk space. The CPU implementation uses PyTorch and NF4 quantization for the language backbone. A GPU is not required. Windows/WSL2 has not been verified.
 
-Data: Google DeepMind Perception Test (CC BY 4.0), https://github.com/google-deepmind/perception_test. Actual publisher recordings and human annotations were used for training/evaluation; no synthetic data. No raw recording, question/answer annotations, or derived individual clip cache is included. The proposed review package is not yet publicly licensed or authorized for redistribution; publication terms must be approved by the ACWA project owner.
+```bash
+git clone --branch sense-0.4 https://github.com/Seread335/Acwa-rc.git
+cd Acwa-rc
+sh SETUP-LINUX.sh
+source .venv/bin/activate
+```
 
-This is a private candidate for review, not an approved public release.
+Setup downloads and verifies approximately 10 GB of official Qwen weights. For this release, use a local 7–23-second video with an audio stream.
+
+### 1. Build the memory
+
+```bash
+python reviewer_cli.py ingest --video video.mp4 --cache cache/my-video
+```
+
+### 2. Retrieve a sound or action
+
+```bash
+python reviewer_cli.py list-events
+python reviewer_cli.py search --cache cache/my-video \
+  --event "sound: Interaction:hitting"
+```
+
+Search returns up to three ranked candidate time intervals for a supported event label. It uses the stored memory without reloading Qwen.
+
+### 3. Compare three-choice reasoning
+
+```bash
+python reviewer_cli.py compare --cache cache/my-video \
+  --question "What happened to the object?" \
+  --choices "It moved" "It stayed still" "It disappeared"
+```
+
+This is an example command, not a scored test. The output compares ACWA, a question-only control and native Omni. The input and cache are processed locally.
+
+## Evaluation
+
+Perception Test: 80 real clips (48 train, 16 development, 16 locked reserve), 308 official questions and 77,749 native audiovisual tokens.
+
+| Locked reserve | ACWA | Strongest comparison |
+| --- | ---: | ---: |
+| Temporal event retrieval, top-1 overlap | 46/74 (62.2%) | 46/74 (class timing prior) |
+| Three-choice QA | 37/63 (58.7%) | 39/63 (learned question-only) |
+| Native Omni three-choice QA | — | 36/63 (57.1%) |
+
+ACWA matched the timing prior in event retrieval but scored below the strongest question-only control. These results do not establish superiority. See [RESULTS.md](RESULTS.md) for the full protocol, baselines and limitations.
+
+## Practical review
+
+**Practical score: 68.8/100 (6.9/10).** A clean CPU-only installation and all inference commands ran successfully. Accuracy remains the main limitation.
+
+| Practical test (3 unseen real clips) | Result |
+| --- | ---: |
+| Three-choice QA — ACWA / native Omni / text-only control | 7/11 / 9/11 / 7/11 |
+| Temporal retrieval (top-1 interval overlap) | 2/6 |
+| Clean installation | 10 min 15 s |
+| First ingest, cold start | 88.17 s |
+| First comparison, cold start | 93.03 s |
+| Cached event search (median) | 2.12 s |
+| Warm comparison (median) | 12.10 s |
+| Peak process RAM | 7.36 GiB |
+
+Tested on Linux x86-64, AMD EPYC CPU, 9 available logical CPUs, no GPU. The three clips total 51.50 seconds. The score uses a predeclared rubric: QA 40 points, event retrieval 25, workflow 15, CPU usability 20. This is an illustrative test, not a general benchmark score. See [practical test details](tests/PRACTICAL-RESULTS.md).
+
+Run the same fixed three-clip evaluation:
+
+```bash
+python tests/practical_review.py
+```
+
+The test obtains three recordings and official annotations from the Perception Test publisher, verifies their hashes, and evaluates the published inference code. It does not train the model or use generated data. The resulting report is saved locally in `cache/practical-review/practical-report.json`.
+
+## Scope and limitations
+
+- Inference uses source-timestamped video samples at approximately 1 Hz and native audio features; it is not a real-time stream.
+- Retrieval covers 45 learned action/sound labels, with approximately two-second candidate intervals. Ranking scores are not calibrated event-presence probabilities.
+- Version 0.4 is a small learned readout, not a stand-alone foundation model. It does not reconstruct metric 3D geometry or verify physical events.
+- The Qwen base is frozen. The code contains no raw training recordings or original Qwen weights.
+
+## References and use
+
+- [Qwen2.5-Omni-3B](https://huggingface.co/Qwen/Qwen2.5-Omni-3B), pinned revision `f75b40e3da2003cdd6e1829b1f420ca70797c34e`.
+- [Google DeepMind Perception Test](https://github.com/google-deepmind/perception_test), dataset CC BY 4.0.
+
+Research and evaluation only. The Qwen base is governed by the non-commercial Qwen Research License; see [LICENSE-QWEN.txt](LICENSE-QWEN.txt) and [NOTICE.txt](NOTICE.txt). Please report issues with your platform, hardware and reproducible steps; do not attach private recordings or feature caches.
