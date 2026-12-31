@@ -4,13 +4,16 @@
 
 ACWA-World explores how an AI system can retain, retrieve and associate sensory observations over time. Originally developed as Adaptive Class Weight Adjustment, the research now investigates adaptive trust in observations, temporal memory and efficient reuse of sensory representations.
 
-The latest public research preview, **Direct AV 0.4**, processes genuine audio waveforms and video frames with pretrained encoders. It stores native representations alongside their timestamps and original observations, allowing later queries without decoding the source again.
+The runnable baseline release, **Direct AV 0.4**, processes genuine audio waveforms and video frames with pretrained encoders. It stores native representations alongside their timestamps and original observations, allowing later queries without decoding the source again.
+
+The newest source preview, **[Perception Memory Core 0.1](perception-core/)**, adds direct file-to-native evidence and model-specific bridge interfaces for a frozen text-only LLM. The source release does not include private learned bridge checkpoints. Its independent raw-input cache inspection works without them.
 
 ## Releases
 
 | Version | Scope | Status |
 |---|---|---|
-| [Direct AV 0.4](direct-av/) | Audio recognition, video event retrieval, time-indexed native evidence | Latest research preview |
+| [Perception Memory Core 0.1](perception-core/) | Typed native memory, raw audio/video, optional frozen LLM bridge source | New source preview |
+| [Direct AV 0.4](direct-av/) | Audio recognition, video event retrieval, time-indexed native evidence | Runnable baseline |
 | [Sense 0.4](https://github.com/Seread335/Acwa-rc/tree/sense-0.4) | Experimental Omni integration | Earlier release |
 | [World RC16](README-RC16.md) | Calibrated spatial and acoustic state, small learned heads | Earlier release, retained |
 

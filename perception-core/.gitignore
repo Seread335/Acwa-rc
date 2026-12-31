@@ -1,0 +1,13 @@
+__pycache__/
+.venv/
+models/xclip/
+models/xxs/
+models/*-verified.json
+models/verified.json
+text_model/
+text-model-receipts.json
+*.safetensors
+*.npz
+*.wav
+*.mp4
+cache*/
