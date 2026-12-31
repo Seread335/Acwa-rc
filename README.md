@@ -99,3 +99,7 @@ Checkpoints are downloaded from official pinned revisions and verified against p
 This is an experimental perception and evidence-memory system, not a standalone foundation model. It is not suitable for safety-critical decisions. Third-party datasets and model weights retain their original terms; the repository contains no third-party raw recordings or cached native media representations. See [data and model attribution](direct-av/DATA-AND-LICENSES.md).
 
 Feedback through GitHub issues is welcome, especially reproducible failure cases with authorized real input.
+
+## License
+
+Original ACWA source code is licensed under [Apache 2.0](LICENSE). See [licensing scope](LICENSING.md) and [NOTICE](NOTICE). Third-party components, datasets and model checkpoints retain their separate terms; the RC16 learned checkpoints remain noncommercial research artifacts.

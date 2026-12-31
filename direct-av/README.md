@@ -28,3 +28,7 @@ The default AV model pair is frozen; ACWA handles time-indexed evidence, exact n
 - `models/`, `audio/models/`: official pinned model metadata, not weight copies
 
 All code assumes trusted local inputs and model files. Do not share indexes if their source recordings contain private information.
+
+## License
+
+Original ACWA source code is released under [Apache 2.0](../LICENSE). Pretrained models and datasets retain their independent terms; see [licensing scope](../LICENSING.md) and [sources and attribution](DATA-AND-LICENSES.md).

@@ -1,0 +1,12 @@
+ACWA-World
+Copyright 2026 Seread335 and ACWA-World contributors.
+
+Original ACWA-World source code is distributed under the Apache License, Version 2.0.
+This repository includes third-party code and references to separately licensed
+models and datasets. Existing attribution notices and license terms remain in force.
+See LICENSING.md, DATA-AND-LICENSES.md, direct-av/DATA-AND-LICENSES.md and licenses/.
+
+Project Aria rectification code in acwa_world/aria_rectify.py includes work from
+Meta Project Aria Gen2 depth-from-stereo, licensed under the Apache License,
+Version 2.0. Its upstream attribution and license are retained in the source
+and licenses/Apache-2.0-Meta.txt.

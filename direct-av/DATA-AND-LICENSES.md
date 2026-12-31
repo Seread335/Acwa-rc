@@ -1,5 +1,7 @@
 # Sources and attribution
 
+Original ACWA source code is licensed under [Apache 2.0](../LICENSE); see [licensing scope](../LICENSING.md). This does not grant rights to the third-party models or datasets below.
+
 No audio/video recordings, cached sensory tensors, third-party annotations or pretrained weights are included. Obtain authorized inputs separately. This release reports aggregate research measurements.
 
 | Source | Publisher / terms |

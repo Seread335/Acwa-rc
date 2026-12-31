@@ -49,4 +49,4 @@ The downloader verifies the original publisher bytes and the converted PCM hashe
 - `python -m acwa_world aria --help`: native synchronized VRS and compatible estimated device poses; `--stream --tokens` creates chronological spatial/acoustic evidence, not semantic embeddings. Pose is an input; not live pose estimation.
 - `python -m acwa_world replay-evidence --help`: inspect/replay already computed sensor tokens; it is not new inference.
 
-See [MODEL-CARD.md](MODEL-CARD.md), [HUONG-DAN.md](HUONG-DAN.md), [DATA-AND-LICENSES.md](DATA-AND-LICENSES.md) and [evidence/RC16-validation.md](evidence/RC16-validation.md). This is research-only; not suitable for safety-critical decisions.
+See [MODEL-CARD.md](MODEL-CARD.md), [HUONG-DAN.md](HUONG-DAN.md), [DATA-AND-LICENSES.md](DATA-AND-LICENSES.md) and [evidence/RC16-validation.md](evidence/RC16-validation.md). The original ACWA source code is licensed under [Apache 2.0](LICENSE); the bundled RC16 checkpoints and dataset use remain subject to separate noncommercial research terms (see [licensing scope](LICENSING.md)). This research preview is not suitable for safety-critical decisions.

@@ -1,6 +1,6 @@
 # Data provenance and third-party notices
 
-Public research preview for inspection and local noncommercial evaluation. No broad open-source or commercial licence for the original ACWA code or weights is asserted by this release. Third-party copyright and licence terms remain in force. Public availability does not by itself grant unrestricted reuse. Obtain appropriate permissions before commercial use or redistribution.
+The original ACWA source code on the main branch is now licensed under [Apache 2.0](LICENSE); see [licensing scope](LICENSING.md). This change applies to source code only. The RC16 learned checkpoints and source datasets remain research artifacts for noncommercial evaluation, subject to their separate terms; no commercial or redistribution rights to the checkpoints or datasets are granted by the code license. Third-party copyright and licence terms remain in force.
 
 The checkpoints contain learned coefficients and normalization metadata, not the original training recordings, waveform, photographs, images, point clouds or per-example annotations. Treat them conservatively as noncommercial research artifacts and respect upstream attribution/share-alike obligations where applicable. No implied licence to the upstream datasets.
 
