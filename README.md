@@ -1,52 +1,101 @@
-# ACWA-World — RC16 Research Preview
-**Public code and checkpoints | 0.1.0rc16 | 30 December 2026**
+# ACWA-World
 
-## What is ACWA?
+**Direct audiovisual perception and temporal evidence memory**
 
-ACWA-World is an experimental continuous sensory-state and memory system. It evolved from the Adaptive Class Weight Adjustment (ACWA) project: instead of adjusting class weights alone, the research now investigates how to allocate trust to current observations, historical observations and different sensory streams. The original classification loss is not a direct component of RC16 and its contribution to RC16 accuracy has not been established.
+ACWA-World explores how an AI system can retain, retrieve and associate sensory observations over time. Originally developed as Adaptive Class Weight Adjustment, the research now investigates adaptive trust in observations, temporal memory and efficient reuse of sensory representations.
 
-ACWA links calibrated physical observations across time, keeps current evidence separate from historical estimates, and exposes numeric spatial and acoustic tokens. It uses classical geometry and signal processing plus small, real-data-trained neural heads; it is **not** a unified multimodal foundation model or AGI.
+The latest public research preview, **Direct AV 0.4**, processes genuine audio waveforms and video frames with pretrained encoders. It stores native representations alongside their timestamps and original observations, allowing later queries without decoding the source again.
 
-| Release component | Contents |
-|---|---|
-| Algorithm | Causal world state, stereo and LiDAR geometry, memory, native audio descriptors and evidence reader |
-| Models | Three 13→32→1 reliability families; two audio onset/activity heads |
-| Checkpoints | Four original NPZ files containing 10,339 learned scalars across independent heads |
+## Releases
 
-The research reference 1.21.8 remains unchanged. RC16 is a runnable implementation preview, not a claim of superior general accuracy. It does not infer metric 3D from an arbitrary monocular MP4, transcribe speech, identify arbitrary acoustic sources or understand video semantics.
+| Version | Scope | Status |
+|---|---|---|
+| [Direct AV 0.4](direct-av/) | Audio recognition, video event retrieval, time-indexed native evidence | Latest research preview |
+| [Sense 0.4](https://github.com/Seread335/Acwa-rc/tree/sense-0.4) | Experimental Omni integration | Earlier release |
+| [World RC16](README-RC16.md) | Calibrated spatial and acoustic state, small learned heads | Earlier release, retained |
 
-## Install and verify
-Use Python 3.12 x64 (fresh Linux installation was tested; Windows/Android device installation was not). From the repository directory:
-```sh
-python -m venv .venv
-# Linux/macOS
-source .venv/bin/activate
-# Windows PowerShell instead: .venv\Scripts\Activate.ps1
-python -m pip install -e .
-python tools/verify_release.py
-python -m acwa_world --help
+## Direct AV 0.4
+
+```mermaid
+flowchart LR
+    A[Recorded video / audio] --> B[Local decoder]
+    B --> C[XCLIP visual encoder]
+    B --> D[CLAP2 audio encoder]
+    B --> E[Original media and timestamps]
+    C --> F[ACWA native evidence index]
+    D --> F
+    E --> F
+    F --> G[Query and candidate time spans]
 ```
-For calibrated stereo: `python -m pip install -e ".[stereo]"`.
-For native Aria with matching VRS/pose: `python -m pip install -e ".[aria]"`.
-The downloadable public repository does **not** bundle raw or derived third-party recording samples or private viewer data. Supply compatible, authorized, genuinely recorded inputs. No synthetic data are claimed.
 
-## Run inference on real audio
-Provide your own authorized actual recording as 24 kHz, stereo, signed 16-bit PCM WAV:
-```sh
-python -m acwa_world audio-events --wav your-recording.wav --out audio_result --mode temporal --stream
+- **Audio:** reads waveforms directly; no speech-to-text stage.
+- **Video:** encodes eight actual frames per two-second window with XCLIP. It does not process every frame at the source frame rate.
+- **ACWA:** maintains original media, decoded PCM, time alignment and native encoder tensors; enables verified retrieval and reuse without an additional lossy compression step.
+- **Model-agnostic interface:** the evidence store is separate from the encoders. Changing encoders requires a suitable adapter; interoperability does not imply transferable model weights.
+
+### Quick start
+
+Tested on Linux x86-64 CPU, Python 3.12. Install `curl` and allow internet access for the initial checkpoint download. Recommended: at least 4 GiB free RAM and several GB of disk space. Default encoders require approximately 896 MB of checkpoint downloads.
+
+```bash
+git clone https://github.com/Seread335/Acwa-rc.git
+cd Acwa-rc/direct-av
+sh setup-fast-linux.sh
+
+# Index your own recorded audiovisual input
+.venv/bin/python fast_av_timeline.py ingest video.mp4 video_index "A person clapping their hands."
+
+# Search stored observations with a new query (no media re-decode)
+.venv/bin/python fast_search.py video_index "Water being poured into a cup."
+
+# Verify original media, timestamps and evidence index
+.venv/bin/python verify_fast.py video_index
 ```
-This returns experimental annotation-onset and activity probabilities from waveform features, not transcription or audio classes. It is domain-sensitive. For an optional exact *noncommercial research* public source recording, install FFmpeg/ffprobe and run:
-```sh
-python tools/refetch_audio_example.py audio_original
-python -m acwa_world audio-events --wav audio_original/P15_01-actual-24k.wav --out audio_result --mode temporal --stream
+
+For independent audio-only use (downloads only the audio model):
+
+```bash
+sh setup-linux.sh
+.venv/bin/python audio_timeline.py ingest recording.wav audio_index
+.venv/bin/python audio_timeline.py query audio_index "A dog barking." "Rain falling."
 ```
-The downloader verifies the original publisher bytes and the converted PCM hashes. This sample was seen in development, not independent evaluation.
 
-## Other genuine inputs
+The output ranks candidate intervals and similarity scores; it does not establish that an event exists. Use genuine, authorized recordings; English query descriptions are recommended. See [technical usage and limitations](direct-av/README.md).
 
-- `python -m acwa_world stereo --help`: rectified, calibrated, synchronized stereo pairs with measured/estimated pose and timestamps. Manifest fields: inspect `acwa_world/stereo.py`; do not invent calibration or pose. Default fixed mode is ordinary geometry/memory, learned forest/multisite modes experimental.
-- `python tools/refetch_arkit.py --help` and `python -m acwa_world arkit --help`: native ARKitScenes with matching depth, confidence, calibration and pose, or your compatible real dataset.
-- `python -m acwa_world aria --help`: native synchronized VRS and compatible estimated device poses; `--stream --tokens` creates chronological spatial/acoustic evidence, not semantic embeddings. Pose is an input; not live pose estimation.
-- `python -m acwa_world replay-evidence --help`: inspect/replay already computed sensor tokens; it is not new inference.
+## Empirical results
 
-See [MODEL-CARD.md](MODEL-CARD.md), [HUONG-DAN.md](HUONG-DAN.md), [DATA-AND-LICENSES.md](DATA-AND-LICENSES.md) and [evidence/RC16-validation.md](evidence/RC16-validation.md). This is research-only; not suitable for safety-critical decisions.
+Results below use real published recordings, not synthetic examples. All counts are reported on their actual evaluation scope.
+
+| Evaluation | Result |
+|---|---:|
+| ESC-10, 40 recordings, 8 candidate classes | 38/40 (95%) top-1; 40/40 top-3 |
+| ESC-50, 80 additional recordings, 16 new candidate classes | **72/80 (90%)** top-1; 80/80 top-3 |
+| Same 80 recordings, expanded to 24 candidate classes | 68/80 (85%) top-1; 78/80 top-3 |
+| Perception Test, 16 labelled events in 8 videos: audio localization | 12/16 top-1; 15/16 top-3 |
+| Same clips: visual frame-max localization | 9/16 top-1; 12/16 top-3 |
+| Separate 8-video temporal-order test | 7/8 correct order; both event intervals correct in 2/8 |
+| 19.33 s real video replay | 6.72 s ingestion + 1.50 s model initialization (CPU) |
+| Three cached queries on replay | 0.094 s search + 0.136 s verification + 1.25 s model loading (CPU) |
+
+The 80-recording audio test covered 400 seconds and 17,640,000 actual PCM samples. Source-byte and independent PCM audits passed on all 80 recordings. The mean full five-second audio encoding time was 35.3 ms on the tested CPU (preparation + forward only; not end-to-end streaming latency). Peak RAM for the video replay was about 1.9 GiB.
+
+These measurements characterize frozen encoders and ACWA's evidence pipeline; they **do not establish an accuracy improvement over the pretrained models**. Video grounding is still limited, and no open-set recognition, general video comprehension or AGI claim is made.
+
+[Full evaluation report, methodology, baselines and limitations](direct-av/EVALUATION.md)
+
+## Models and weights
+
+| Component | Parameters |
+|---|---:|
+| XCLIP base-patch32 (frozen) | 196,585,729 |
+| CLAP2-XXS (frozen) | 27,293,041 |
+| Total default pretrained parameters | 223,878,770 |
+| Newly trained ACWA parameters in Direct AV 0.4 | 0 |
+
+Checkpoints are downloaded from official pinned revisions and verified against publisher checksums. Ordinary model preprocessing can resize or resample the input; ACWA preserves the source observations and native outputs separately. The default public runtime does not ship unrelated historical experimental weights.
+
+## Research boundaries
+
+This is an experimental perception and evidence-memory system, not a standalone foundation model. It is not suitable for safety-critical decisions. Third-party datasets and model weights retain their original terms; the repository contains no third-party raw recordings or cached native media representations. See [data and model attribution](direct-av/DATA-AND-LICENSES.md).
+
+Feedback through GitHub issues is welcome, especially reproducible failure cases with authorized real input.

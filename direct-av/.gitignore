@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+models/xclip/
+models/gemma2/
+models/*-verified.json
+audio/models/xxs/
+audio/models/verified.json
+*.mp4
+*.wav
+*.npz
+*_index/
