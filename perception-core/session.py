@@ -4,7 +4,7 @@ All stored scores are relative evidence, never claims of event presence.
 A complete session directory contains the cached Direct-AV timelines and typed memory.
 Original media is checked on admission; later inspection can work after media is detached.
 """
-import argparse,json,pathlib,sys,time
+import argparse,json,pathlib,sys,time,math
 import numpy as np
 P=pathlib.Path(__file__).resolve().parent
 sys.path.insert(0,str(P.parent/'direct-av'))
@@ -48,7 +48,7 @@ def build(root,paths):
    span=[round(x*1e6) for x in w['span_s']]
    for mod,array in [('video',b['video']['mit_pool'][0]),('audio',b['audio']['native_embedding'][0])]:
     key=f'{sh}_{i:06d}_{mod}';assert array.dtype==np.float32
-    records[key]=dict(modality=mod,status='observed',source_sha=sh,interval_us=span,available_after_us=span[1],native_stream=w['streams'][mod]['keys'][0],cache_path=e['path'],encoder='XCLIP a2e27a78a2b5d802e894b8a1ef14f3a8ce490963' if mod=='video' else 'CLAP2-XXS 2557ac6ae340055f69cf6c2213899a123817d776')
+    records[key]=dict(modality=mod,status='observed',source_sha=sh,interval_us=span,available_after_us=math.ceil(w['span_s'][1]*1e6) if w['span_s'][1]-w['span_s'][0]<2 else span[1],native_stream=w['streams'][mod]['keys'][0],cache_path=e['path'],encoder='XCLIP a2e27a78a2b5d802e894b8a1ef14f3a8ce490963' if mod=='video' else 'CLAP2-XXS 2557ac6ae340055f69cf6c2213899a123817d776')
     arrays[key]=array.copy()
   sources.append(e)
  EvidenceMemory.create(root/'memory',records,arrays)

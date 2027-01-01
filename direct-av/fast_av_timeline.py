@@ -25,7 +25,7 @@ def score(record,query,aq=None,top=3):
     return {k:[{'window':int(i),'span_s':rows[i]['span_s'],'score':float(s[i]),'event_presence':'unknown'} for i in np.argsort(-s,kind='stable')[:top]] for k,s in out.items()}
 def qembed(a,text):
     with torch.inference_mode():return a.model.encode_text(a.tokenizer(text),normalize=True).cpu().numpy()
-def ingest(src,out,models,queries,single_pass=True):
+def ingest(src,out,models,queries,single_pass=True,include_tail=True):
     src=pathlib.Path(src);out=pathlib.Path(out);out.mkdir(parents=True,exist_ok=False);start=time.perf_counter();m,p,a=models
     sh=digest(src);t=time.perf_counter();picked=None
     if single_pass:pts,raw,tl,sr,origin,picked=decode_one(src)
@@ -45,14 +45,36 @@ def ingest(src,out,models,queries,single_pass=True):
         if lo<pts[0]-1e-6:skipped.append([lo,hi,'incomplete video']);continue
         if np.max(abs(pts[iv]-(lo+(np.arange(8)+.5)/4)))>.125:skipped.append([lo,hi,'irregular video time']);continue
         spans.append([lo,hi]);ixs.append(iv);bounds.append([aa,bb])
-    if not spans:raise ValueError('No complete aligned 2-second window')
+    full_count=len(spans)
+    tail_start=2*int(math.floor(end/2));tail_span=None
+    if include_tail and end-tail_start>1e-9:
+        lo,hi=tail_start,end;aa,bb=round((lo-tl[0,2])*sr),round((hi-tl[0,2])*sr)
+        if aa<0 or bb>len(raw) or bb-aa<round(.16*sr) or lo<pts[0]-1e-6:
+            skipped.append([lo,hi,'tail has insufficient aligned audio/video'])
+        else:
+            try:
+                iv=choices(pts,(lo,hi),8)
+                if np.max(abs(pts[iv]-(lo+(np.arange(8)+.5)*(hi-lo)/8)))>(hi-lo)/16:raise AssertionError('irregular tail')
+            except AssertionError:skipped.append([lo,hi,'tail has insufficient distinct or regularly spaced actual frames'])
+            else:
+                tail_span=[lo,hi];spans.append(tail_span);ixs.append(iv);bounds.append([aa,bb])
+    if not spans:raise ValueError('No aligned complete or supported partial window')
     t=time.perf_counter()
     if single_pass:
-        for span,iv in zip(spans,ixs):assert np.array_equal(picked[span[0]//2][0],iv)
-        pixels=np.concatenate([picked[span[0]//2][1] for span in spans]);del picked
+        for span,iv in zip(spans[:full_count],ixs[:full_count]):assert np.array_equal(picked[span[0]//2][0],iv)
+        groups=[picked[span[0]//2][1] for span in spans[:full_count]]
+        if tail_span is not None:groups.append(extract(src,ixs[-1]))
+        pixels=np.concatenate(groups);del picked
     else:pixels=extract(src,np.concatenate(ixs))
     extract_s=time.perf_counter()-t
-    av,ap,ai=a.embed(w,sr,bounds);q=qembed(a,queries);np.save(out/'clap_query.npy',q,allow_pickle=False)
+    # Keep the original complete-window encoder batch unchanged; a partial
+    # window gets its own batch so no floating-point changes propagate backward.
+    ap=ai=0.;parts=[]
+    if full_count:
+        x,pp,ii=a.embed(w,sr,bounds[:full_count]);parts.append(x);ap+=pp;ai+=ii
+    if tail_span is not None:
+        x,pp,ii=a.embed(w,sr,bounds[full_count:]);parts.append(x);ap+=pp;ai+=ii
+    av=np.concatenate(parts);q=qembed(a,queries);np.save(out/'clap_query.npy',q,allow_pickle=False)
     t=time.perf_counter();ix=NativeEvidenceIndex(out/'evidence');rows=[];vp=vi=store_s=0.
     for j,(span,iv,ab) in enumerate(zip(spans,ixs,bounds)):
         pv=pixels[8*j:8*j+8];ar,vs,stats=xclip_encode(m,p,pv,queries);vp+=stats['prepare_s'];vi+=stats['model_s']
@@ -62,11 +84,11 @@ def ingest(src,out,models,queries,single_pass=True):
             meta={'source_sha256':sh,'encoder_id':encoder,'span_s':span,'source_sample_bounds':ab,'visual_queries':queries if modality=='video' else [],'support':'actual synchronized source; model-specific preprocessing; no ACWA lossy compression'}
             with tempfile.TemporaryDirectory(dir=out) as temp:
                 NativeTokenStore(temp).write(arrays,meta);keys=[]
-                for name,fa in names:keys.append(ix.register(temp,modality=modality,tensor_key=name,native_dtype=str(arrays[name].dtype),spans=np.tile(span,(int(np.prod(arrays[name].shape[:fa])),1)),available_after_s=span[1],flatten_axes=fa,time_mapping='whole observed 2s window',copy=True))
+                for name,fa in names:keys.append(ix.register(temp,modality=modality,tensor_key=name,native_dtype=str(arrays[name].dtype),spans=np.tile(span,(int(np.prod(arrays[name].shape[:fa])),1)),available_after_s=span[1],flatten_axes=fa,time_mapping='whole observed 2s window' if j<full_count else 'whole observed terminal partial window',copy=True))
             streams[modality]={'keys':keys,'hashes':{k:sha(v) for k,v in arrays.items()}}
         store_s+=time.perf_counter()-t
         rows.append(dict(span_s=span,available_after_s=span[1],sample_range=ab,visual_score=vs,audio_embedding=av[j].tolist(),measured=measured(w[slice(*ab)]),streams=streams))
-    rec=dict(single_pass=single_pass,source_sha256=sh,source_name=src.name,source_origin_s=origin,source_frames=len(pts),pcm_samples_per_channel=len(raw),sr=sr,channels=raw.shape[1],pcm_hash=sha(raw),common_end_s=end,tail_s=end-2*int(math.floor(end/2)),skipped=skipped,visual_queries=queries,windows=rows,parameters={'xclip':sum(x.numel() for x in m.parameters()),'clap':a.parameters},elapsed_s=time.perf_counter()-start,decode_copy_s=meta_s,extract_s=extract_s,visual_prep_s=vp,visual_forward_s=vi,audio_prep_s=ap,audio_forward_s=ai,store_s=store_s,peak_rss_mib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024)
+    rec=dict(single_pass=single_pass,source_sha256=sh,source_name=src.name,source_origin_s=origin,source_frames=len(pts),pcm_samples_per_channel=len(raw),sr=sr,channels=raw.shape[1],pcm_hash=sha(raw),common_end_s=end,tail_s=end-tail_start,encoded_tail_s=(end-tail_start if tail_span is not None else 0.),unencoded_tail_s=(0. if tail_span is not None else end-tail_start),tail_extra_video_decode=bool(single_pass and tail_span is not None),skipped=skipped,visual_queries=queries,windows=rows,parameters={'xclip':sum(x.numel() for x in m.parameters()),'clap':a.parameters},elapsed_s=time.perf_counter()-start,decode_copy_s=meta_s,extract_s=extract_s,visual_prep_s=vp,visual_forward_s=vi,audio_prep_s=ap,audio_forward_s=ai,store_s=store_s,peak_rss_mib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024)
     (out/'timeline.json').write_text(json.dumps(rec,indent=2));return rec,q
 def main():
     c=argparse.ArgumentParser(description=__doc__);c.add_argument('--xclip-dir',default=str(P/'models/xclip'));c.add_argument('--clap-dir',default=str(P/'audio/models/xxs'));s=c.add_subparsers(dest='command',required=True)

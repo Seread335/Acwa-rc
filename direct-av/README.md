@@ -32,3 +32,7 @@ All code assumes trusted local inputs and model files. Do not share indexes if t
 ## License
 
 Original ACWA source code is released under [Apache 2.0](../LICENSE). Pretrained models and datasets retain their independent terms; see [licensing scope](../LICENSING.md) and [sources and attribution](DATA-AND-LICENSES.md).
+
+### Terminal partial window support
+
+The Fast AV timeline now includes a terminal partial window only if it contains at least eight distinct actual selected video frames and 160 ms of aligned audio. Unsupported remainder is explicitly recorded. No duplication or interpolation. Complete 2-second window embeddings are evaluated in the original batch; the partial window runs separately and may require an extra video decode. See the integrated Core evaluation for the three-recording compatibility check.

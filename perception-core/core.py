@@ -60,7 +60,8 @@ class EvidenceMemory:
   return a.copy()
 class Runtime:
  def __init__(self,model_path,weight_paths,memory,dtype=torch.float32):
-  torch.set_num_threads(5);torch.set_num_interop_threads(1)
+  torch.set_num_threads(5)
+  if torch.get_num_interop_threads()!=1:torch.set_num_interop_threads(1)
   self.mem=memory;model_path=pathlib.Path(model_path)
   if digest(model_path/'model.safetensors')!=MODEL:raise ValueError('unexpected base checkpoint')
   self.m=AutoModelForCausalLM.from_pretrained(model_path,local_files_only=True,dtype=dtype,device_map={'':'cpu'},attn_implementation='sdpa',low_cpu_mem_usage=True).eval().requires_grad_(False)
@@ -87,8 +88,9 @@ class Runtime:
   g=self.m.generate(inputs_embeds=p,attention_mask=am,max_new_tokens=8 if kind=='audio' else 6,do_sample=False,pad_token_id=self.t.pad_token_id or self.t.eos_token_id)[0].tolist()
   return {'status':'observed' if x is not None else 'text_control','logits_sha':sha(l),'first_id':int(l.argmax()),'tokens':g,'text':self.t.decode(g,skip_special_tokens=True)}
  @torch.inference_mode()
- def spatial(self,keys,axis,polarity,prompt=TYPED,*,control_text=False):
+ def spatial(self,keys,axis,polarity,prompt=TYPED,*,control_text=False,margin_limit=None):
   # Same batched path as e299. Missing results remain unknown.
+  if margin_limit is not None and (not np.isfinite(margin_limit) or margin_limit<=0):raise ValueError('invalid adapter margin limit')
   rows=[];ix=[];mm=[];results=[{'status':'unknown','reason':'missing_observation'} for _ in keys];em=self.m.get_input_embeddings()
   p=em(torch.tensor(self.t.encode(prompt,add_special_tokens=False),dtype=torch.long))
   for j,key in enumerate(keys):
@@ -96,13 +98,16 @@ class Runtime:
    if x is None and not control_text:continue
    margin=None if x is None else self.spatial_margin(x,axis,polarity);mm.append(margin);ix.append(j)
    if x is None:rows.append(p)
-   else:rows.append(torch.cat([self.b['spatial'](torch.tensor([[margin]],dtype=torch.float32))[0].to(p.dtype),p],0))
+   else:
+    v=margin if margin_limit is None else np.float32(np.clip(margin,-margin_limit,margin_limit))
+    rows.append(torch.cat([self.b['spatial'](torch.tensor([[v]],dtype=torch.float32))[0].to(p.dtype),p],0))
   if not rows:return results
   lens=torch.tensor([len(v) for v in rows]);z=nn.utils.rnn.pad_sequence(rows,batch_first=True);mask=torch.arange(z.shape[1])[None,:]<lens[:,None]
   hs=self.m.model(inputs_embeds=z,attention_mask=mask.long(),use_cache=False,return_dict=True).last_hidden_state
   logits=self.m.lm_head(hs[torch.arange(len(rows)),lens-1]).float().numpy().copy()
   for j,l,margin in zip(ix,logits,mm):
    first=int(l.argmax());results[j]=dict(status='text_control' if control_text else 'observed',logits_sha=sha(l),first_id=first,word=self.t.decode([first],skip_special_tokens=True).strip().lower(),restricted=int(l[self.ids].argmax()),margin_m=None if margin is None else float(margin))
+   if margin_limit is not None and margin is not None:results[j]['adapter_margin_m']=float(np.float32(np.clip(margin,-margin_limit,margin_limit)))
   return results
  def stats(self):
   return dict(base=sum(p.numel() for p in self.m.parameters()),bridges={k:sum(p.numel() for p in v.parameters()) for k,v in self.b.items()},dtype=str(self.m.dtype),base_sha=memory_sha(self.m))

@@ -1,4 +1,4 @@
-# ACWA Perception Memory Core — 0.3.4 source preview
+# ACWA Perception Memory Core — 0.4.0 integrated source preview
 
 ACWA is an experimental, local perception and memory component. This release extends the existing typed memory and Direct AV encoders with a shared, relocatable audiovisual session. Existing single-file commands remain available. It does not replace the older RC16 or Sense releases.
 
@@ -244,3 +244,34 @@ python verify_catalog.py catalog-root
 The same Catalog API can hold independent acoustic, AV, calibrated spatial and Aria sources, without equating their clocks. Use `Catalog.native(source_sha, 'audio', at_us, asof_us, clock='source-relative microseconds')` to access the exact numerical bundle. Use `Catalog.acoustic[source_sha].query(start_us, end_us, asof_us)` for physical interval summaries; unvoiced pitch is unknown. Query-time loading needs NumPy only and does not reopen media or import Praat. The full private cache contains original waveform samples: keep it locally.
 
 On eight real held recordings (59.4 s), 384 interval queries were exactly reproduced from the source-detached cache in 47.6 ms including verified catalog loading. Five paired CPU runs reduced median elapsed time for twelve successive query workloads from 1.728 s with repeated direct extraction to 0.275 s including the first ingest and verified reopening (median paired reduction 84.4%, bootstrap interval 79.2–84.9%). Extracting once with all queries known in advance was faster (0.149 s): cache reuse is for persistent new queries, not faster one-off processing. See [Evaluation](EVALUATION.md).
+
+
+## Unified world session (0.4.0)
+
+`world.py` binds existing standalone raw video/audio evidence and a verified Catalog into one immutable, source-scoped world session. It loads a single frozen SmolLM2-135M host and the three matching optional learned ACWA adapters when supplied. Physical acoustic and calibrated RGB-D evidence remain independently queryable. No ASR, no caption intermediary and no implicit synchronization of independent recordings. The original perception encoders keep their own native semantics and sampling; the host receives numeric adapter tokens, not arbitrary source pixels.
+
+Setup follows the existing CPU instructions above; install the optional acoustic dependency if needed. Use actual native media and calibrated RGB-D inputs:
+
+```sh
+python cli.py ingest video /path/to/video.mp4 my-world/video
+python cli.py ingest audio /path/to/mono-pcm16.wav my-world/audio
+python acoustic_session.py ingest /path/to/mono-pcm16.wav my-world/catalog/acoustic
+# For a distinct source with both video and audio:
+python session.py ingest my-world/catalog/av /path/to/other-video.mp4
+# Optional measured RGB-D frames, see spatial_session.py metadata requirements above.
+python spatial_session.py admit my-world/catalog/spatial SOURCE_SHA depth.png rgb.png metadata.json
+python catalog.py build my-world/catalog --acoustic acoustic --av av --spatial spatial
+python world.py bind my-world --single video --single audio --catalog catalog
+python world.py inspect my-world
+python world.py query my-world queries.json --weights /path/to/private-weights
+```
+
+Omit unavailable sources and flags, and keep source IDs distinct across standalone semantic caches and AV sessions. For a standalone audio file and an acoustic timeline from the same bytes, the same source hash explicitly connects the two readouts without equating other recordings.
+
+A query file is a JSON list of objects which refer to **actual** source identifiers, times, clock and coordinate frame from inspect. Video/audio operations are `op`, `source_sha`, `clock="source-relative microseconds"`, integer `at` and `asof`; optional `prompt` defaults to an experimental recognition prompt, not a general question answering model. Acoustic operations have `op="acoustic"`, `start`, `end`, `asof` in source microseconds. A spatial operation requires `op="spatial"`, measured source/clock/frame, `at`, `asof`, two user-selected integer pixel rectangles `a` and `b` ([x0,y0,x1,y1]), `axis=0` for camera X or `axis=1` for camera Z, and `polarity=0` for smaller or `1` for larger. Pixels without valid depth are not fabricated. The direct geometry answer is authoritative; the learned spatial readout abstains if it disagrees or the measured difference is ambiguous. These are measured regions, not autonomously identified objects.
+
+The spatial bridge uses a sign-preserving **adapter-only** bound of ±0.1824625 m (90th percentile of 1,076 earlier actual training relation magnitudes). The raw metric margin, depth, world points and all native outputs remain unchanged. The transform is specific to this trained spatial adapter, not a new physics model. On eight actual held calibrated RGB-D observations from a separate scene, 48/64 fixed queries were supported; raw host free-word agreement 18/48, bounded host 48/48, ordinary direct geometry 48/48. The 16 unsupported/ambiguous queries remain unknown. This is robust numerical readout, not new 3D perception.
+
+The Direct AV index now includes a terminal partial window when it supports eight physically distinct actual frames and at least 160 ms of aligned audio. No repeated or invented frames. Unsupported short/gapped remainder is reported. A second video decode can be necessary for the partial window. Complete windows preserve the old encoding batch. In three actual previously seen videos, all 22 old complete windows matched exactly and all three supported tails were included (3.663 s total), 25 windows overall. This is whole-duration window coverage, NOT full-frame semantic encoding.
+
+**Status:** source-only integrated preview, not AGI. Three learned weights (1,517,632 parameters total) are experimental and specific to the frozen host (134,515,008 parameters). They are not distributed in this public repository. The base and sensory encoders can be fetched from the pinned official sources; omit `--weights` for direct numerical/observational readouts. Private weights require separate authorized access, and the audio adapter is restricted to research/noncommercial use due to its training-source terms. Video and audio recognition are limited: on actual previously seen regression inputs, 4/5 video and 7/12 audio free-prefix matches vs 0/5 and 0/12 wrong-input/text-only controls. General arbitrary video QA is not established. See [Evaluation](EVALUATION.md).

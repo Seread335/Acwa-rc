@@ -1,0 +1,11 @@
+{
+  "schema": "acwa/spatial-adapter-domain/1",
+  "method": "sign-preserving clip of adapter-only signed camera metric margin; original geometry retained",
+  "train_feature_sha": "4e94877b47aeb49376ca066f988b1bbe9ce1f9ddff74617cad607be5043bfebb",
+  "train_relations": 1076,
+  "abs_margin_quantile": 0.9,
+  "margin_limit_m": 0.18246251344680786,
+  "minimum_margin_m": 0.02,
+  "host": "SmolLM2-135M-Instruct",
+  "adapter_sha": "d6d91bfb18a1180b0b6f4e93b2305e22b7281dfdfdb03c7641473b518f0fcbb1"
+}
