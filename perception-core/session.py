@@ -8,9 +8,18 @@ import argparse,json,pathlib,sys,time,math
 import numpy as np
 P=pathlib.Path(__file__).resolve().parent
 sys.path.insert(0,str(P.parent/'direct-av'))
-from fast_search import verify_index, visual_readout
-from fast_av_timeline import NativeEvidenceIndex,load,ingest as ingest_timeline,qembed,ranks
-from core import EvidenceMemory,digest,sha,write
+sys.path.insert(0,str(P.parent/'direct-av'/'native'))
+from acwa_native.index import NativeEvidenceIndex
+from evidence_memory import EvidenceMemory,digest,sha,write
+
+def __getattr__(name):
+ if name in ('verify_index','visual_readout'):
+  import fast_search
+  return getattr(fast_search,name)
+ if name in ('load','ingest_timeline','qembed','ranks'):
+  import fast_av_timeline
+  return getattr(fast_av_timeline,'ingest' if name=='ingest_timeline' else name)
+ raise AttributeError(name)
 
 def rel(root,path):
  path=pathlib.Path(path).resolve()
@@ -38,6 +47,7 @@ def cached(root,entry,admit=False):
  return r,bundles,bool(source)
 
 def build(root,paths):
+ from fast_search import verify_index
  root=pathlib.Path(root);records={};arrays={};sources=[];t=time.perf_counter()
  if (root/'session.json').exists():raise FileExistsError('immutable session already exists')
  for path in paths:
@@ -80,6 +90,8 @@ def select(root,source_sha,at_us,as_of_us=None):
    else:out[mod]=dict(status='observed',key=k,interval_us=r['interval_us'],sha=sha(m.get(k,mod)))
  return out
 def search(root,queries,models,top=3):
+ from fast_search import visual_readout
+ from fast_av_timeline import qembed,ranks
  root=pathlib.Path(root);s,mem=open_session(root);m,p,a=models;results=[]
  for e in s['sources']:
   r,b,_=cached(root,e)
@@ -96,6 +108,7 @@ def search(root,queries,models,top=3):
    results.append(dict(source_sha=e['source_sha'],query=q,event_presence='unknown',conditioned_visual_available=known,results=rows))
  return results
 def ingest(root,inputs,models,queries):
+ from fast_av_timeline import ingest as ingest_timeline
  root=pathlib.Path(root);root.mkdir(exist_ok=False,parents=True);paths=[]
  for x in inputs:
   src=pathlib.Path(x);path=root/digest(src)
@@ -125,7 +138,9 @@ def main():
   if a.cmd=='search' and a.readout_dir:
    from query_readout import load as load_readout
    root=pathlib.Path(a.readout_dir);models,load_s=load_readout(root/'xclip',root/'clap')
-  else:models,load_s=load(a.xclip_dir,a.clap_dir)
+  else:
+   from fast_av_timeline import load
+   models,load_s=load(a.xclip_dir,a.clap_dir)
   r=ingest(a.root,a.inputs,models,a.seed_queries) if a.cmd=='ingest' else {'queries':search(a.root,a.queries,models,a.top)}
   r['load_s']=load_s
  print(json.dumps(r,indent=2))

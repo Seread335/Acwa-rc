@@ -1,4 +1,4 @@
-# ACWA Perception Memory Core — 0.4.0 integrated source preview
+# ACWA Perception Memory Core — 0.4.1 integrated source preview
 
 ACWA is an experimental, local perception and memory component. This release extends the existing typed memory and Direct AV encoders with a shared, relocatable audiovisual session. Existing single-file commands remain available. It does not replace the older RC16 or Sense releases.
 
@@ -17,6 +17,25 @@ ACWA is an experimental, local perception and memory component. This release ext
 - **Same-recording Aria native observation (0.3.2):** synchronized actual RGB, direct eight-channel PCM and calibrated stereo estimates under one source identity and integer device clock. The new adapter reads a local VRS and supplied publisher open-loop estimated poses. It does not infer speech, video semantics or sound direction, and the estimated depth is not measured ground truth.
 
 - **Same-source model representations (0.3.3):** optional linked XCLIP and CLAP feature cache over causal windows of actual Aria RGB and waveform. Native tensors and exact geometric observations share a verified source and query time. This is an interface for a downstream model, not evidence an LLM already combines all three modalities.
+
+## Lightweight offline readout (0.4.1)
+
+If a verified AV session, physical acoustic memory, or calibrated RGB-D catalog/world session already exists, numerical cache inspection and querying do not require Torch, Transformers, video decoders, sensory encoder parameters or host adapter weights. For these offline operations, install just NumPy and Pillow into a fresh Python 3.12 environment:
+
+```sh
+cd perception-core
+python -m venv .venv-offline
+. .venv-offline/bin/activate
+pip install -r requirements-offline.txt
+python session.py inspect /path/to/existing-av-session
+python catalog.py inspect /path/to/existing-catalog
+python world.py inspect /path/to/existing-world
+python world.py query /path/to/existing-world /path/to/actual-queries.json
+```
+
+Use the existing recording identities and source-time metadata from inspection. Keep the complete repository and verified cache directories. A world query without `--weights` returns typed evidence, or direct physical/numerical readout; a semantic AV host answer is explicitly not loaded. AV ingest, semantic text search, the optional learned host, standalone raw-file commands and Aria-specific dependencies still use their respective full environments. Physical acoustic ingest also needs its optional audio dependencies. No cached tensor, source hash, timing gate, model weight or spatial estimate changed in this update.
+
+Five alternating paired cold-process runs on seven previously used actual AV/acoustic sources returned the same 213 recorded query outputs in all runs, reducing median end-to-end wall time from 5.535 s to 1.551 s and peak RSS from 498.30 MiB to 65.60 MiB. A separate recorded RGB-D trajectory and two actual speech excerpts verified 105/105 exact query results, 40 exact historical projection arrays, and cold-process wall time 4.350 s to 2.474 s with peak RSS 565.16 to 367.06 MiB. These numbers include opening and verifying the existing cache. They do not represent faster sensory encoding or improved semantic reasoning. [Evaluation](EVALUATION.md) describes the scopes and limitations.
 
 ## Run locally
 

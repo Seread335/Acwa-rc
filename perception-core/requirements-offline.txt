@@ -1,0 +1,4 @@
+# Verified Python 3.12 offline AV-session, spatial/acoustic catalog and world evidence readout.
+# Not an ingest, semantic search, host adapter or Aria-specific environment.
+numpy==2.2.6
+pillow==13.0.0

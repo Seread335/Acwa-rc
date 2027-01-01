@@ -16,3 +16,5 @@ No endorsement by any named dataset provider is implied. All reported performanc
 ### PTDB-TUG (physical acoustic evaluation, 0.3.4)
 
 The [publisher database](https://www.spsc.tugraz.at/databases-and-tools/ptdb-tug-pitch-tracking-database-from-graz-university-of-technology.html) supplies original microphone recordings and independent laryngograph-derived pitch references under publisher ODbL/DbCL terms. No audio or derived arrays are published here. Praat/Parselmouth and SoundFile are independently licensed optional dependencies; original ACWA code is Apache-2.0.
+
+- LibriSpeech (OpenSLR 12): Panayotov et al., *LibriSpeech: An ASR Corpus Based on Public Domain Audio Books*, ICASSP 2015. [Publisher and CC BY 4.0 terms](https://www.openslr.org/12). The 0.4.1 engineering test uses actual dev-other speech excerpts only for direct waveform memory readout, not ASR or identity recognition. No recordings, native arrays or speaker identifiers are distributed.

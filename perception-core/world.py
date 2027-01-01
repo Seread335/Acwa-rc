@@ -3,7 +3,13 @@ No cross-source time fusion, ASR, or general semantic/AGI claim."""
 import argparse, hashlib, json, math, pathlib, sys, time
 import numpy as np
 from catalog import Catalog, child, safe_tree, AV_CLOCK, unknown
-from core import EvidenceMemory, Runtime, WEIGHTS, SHAPES, digest, sha
+from evidence_memory import EvidenceMemory, WEIGHTS, SHAPES, digest, sha
+
+def __getattr__(name):
+    if name=="Runtime":
+        from core import Runtime
+        return Runtime
+    raise AttributeError(name)
 P=pathlib.Path(__file__).resolve().parent
 SCHEMA='acwa/world-session/1'
 
@@ -86,6 +92,7 @@ class World:
         with (root/'world.json').open('x') as f:json.dump(m,f,indent=2)
         return obj
     def attach(self,model,weights):
+        from core import Runtime
         weights=pathlib.Path(weights);self.host=Runtime(model,{k:weights/(k+'.safetensors')for k in WEIGHTS},self.memory)
         return self.host.stats()
     def resolve_av(self,source,kind,at,asof,clock):
