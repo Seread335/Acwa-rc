@@ -1,4 +1,4 @@
-# ACWA Perception Memory Core — 0.3.1 source preview
+# ACWA Perception Memory Core — 0.3.2 source preview
 
 ACWA is an experimental, local perception and memory component. This release extends the existing typed memory and Direct AV encoders with a shared, relocatable audiovisual session. Existing single-file commands remain available. It does not replace the older RC16 or Sense releases.
 
@@ -13,6 +13,8 @@ ACWA is an experimental, local perception and memory component. This release ext
 - **Calibrated spatial memory (0.3):** exact decoded uint16 depth, RGB, supplied calibrated pose and full valid world points share the existing native evidence index format. Historical projection uses observed surfaces only and returns unknown where unsupported. The current spatial CLI is separate from AV session ingestion: clock/coordinate domains must not be conflated.
 
 - **Source-scoped perception catalog (0.3.1):** one API and CLI reference existing AV and spatial cache directories, expose exact numeric observations, and delegate query and projection to the verified engines. Independent recordings retain distinct clocks and coordinate frames. No learned fusion, additional sensor encoding, or duplicated native cache is introduced.
+
+- **Same-recording Aria native observation (0.3.2):** synchronized actual RGB, direct eight-channel PCM and calibrated stereo estimates under one source identity and integer device clock. The new adapter reads a local VRS and supplied publisher open-loop estimated poses. It does not infer speech, video semantics or sound direction, and the estimated depth is not measured ground truth.
 
 ## Run locally
 
@@ -140,3 +142,41 @@ catalog = Catalog("my-memory")
 The catalog takes a verified immutable snapshot of local cache paths and their source/manifest identities. Relative paths keep it relocatable. Build refuses overlapping caches, duplicate recording identities, paths outside the parent, and symlinks. Reopen the catalog after moving it or modifying underlying caches; do not mutate files while a snapshot is in use. A changed source or manifest invalidates the original catalog instead of silently replacing observations. Verification protects integrity under a trusted filesystem, not against an attacker who can rewrite all local files or race a running process. Do not run with `python -O` (existing lower-level integrity assertions must remain active).
 
 Scope: this is a common evidence interface for separately recorded sources, not synchronized three-sensor reconstruction. No additional parameters, semantic accuracy improvement, or speed-up is claimed. See the evaluation report for exact same-cache replay, cross-run floating-point reproducibility limits and measured overhead.
+
+
+## Same-device native Aria memory (0.3.2)
+
+For an actual research-authorized Aria Gen2 VRS recording and its matching publisher open-loop MPS ZIP, install the optional native SDK and geometry dependencies in a separate Python 3.12 environment:
+
+```sh
+pip install projectaria-tools==2.4.1 opencv-python-headless==4.13.0.92 numpy==2.3.5 scipy pillow
+```
+
+The [official pinned Meta stereo tutorial](https://github.com/facebookresearch/projectaria_gen2_depth_from_stereo/tree/1d9e472adccd587dd75a821a01a997eeb9bbc315) links the sample recording and pose archive used in the evaluation. Follow the [dataset provider's terms](https://facebookresearch.github.io/projectaria_tools/gen2/research-tools/dataset/pilot/download) and use authorized local files. The ACWA repository does not redistribute the source data, extracted sensor arrays or provider pose files.
+
+```sh
+mkdir my-memory
+python aria_session.py ingest my-memory/aria /path/actual.vrs /path/mps.zip
+python verify_aria.py my-memory/aria /path/actual.vrs /path/mps.zip
+python catalog.py build my-memory --aria aria
+python catalog.py inspect my-memory
+python verify_catalog.py my-memory
+```
+
+The ingest command defaults to the first 24 positions at RGB index stride 5. Optional `--vrs-sha` and `--mps-sha` verify caller-provided archive identities. Only the RGB, synchronized front stereo and microphone streams are decoded. The latest preceding actual stereo pair and preceding publisher open-loop pose must satisfy timing limits; missing evidence stays unknown. The default geometry is the existing left/right-consistent SGBM rectified stereo estimator, with supplied calibrated transforms. All valid estimated depth points and original selected decoded RGB/stereo and original 8-channel 16 kHz PCM windows are retained exactly. The source clock is **integer device nanoseconds**, and each source image, microphone window, stereo pair and estimated pose retains its actual timestamp; auxiliary relative seconds in the index are not authoritative. The results are not full-frame-rate video perception. The pose is publisher-provided offline estimated odometry, not motion-capture truth or proof of online tracking; stereo points are estimates, not measured depth.
+
+Read the source SHA and actual query timestamps from `aria-session.json` or `catalog.py inspect`. The Python API returns native read-only arrays:
+
+```python
+from catalog import Catalog
+cat = Catalog("my-memory")
+# Use a real query time in integer device nanoseconds and the source SHA:
+# result = cat.native(source_sha, "audio", query_ns, asof_ns,
+#                     clock="Aria device nanoseconds",
+#                     frame="estimated MPS odometry world metres")
+# For an available record, result["arrays"]["pcm_s16"] is actual native PCM.
+# Other modalities: "video" -> rgb_u8; "spatial" -> estimated_depth_m,
+# estimated_world_points_m, native stereo frames and calibrated transforms.
+```
+
+For CLI metadata lookup use `catalog.py at my-memory SOURCE_SHA QUERY_NS ASOF_NS --clock "Aria device nanoseconds" --frame "estimated MPS odometry world metres"`. The query instant must be a selected RGB timestamp, the availability cutoff must reach that query, and the domain must match. This conservative selection does not return a future sample or silently substitute another frame. Existing AV and RGB-D cache directories can be listed with `--av` and `--spatial` alongside `--aria` in one catalog; different source identities are never implicitly synchronized. Semantic AV search continues to apply only to encoded AV sessions, and the calibrated RGB-D projection command remains separate from Aria estimated stereo. No new learned weights are needed for this Aria adapter.

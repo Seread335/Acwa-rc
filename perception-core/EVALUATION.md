@@ -122,3 +122,33 @@ The same three previously evaluated genuine Perception Test recordings from the 
 All original-media paths detached, catalog parent relocated, exact cached numerical bundles remained usable. Manifest mismatch and path escape are refused. Existing source-specific APIs remain unchanged. Measured readout combines five AV query terms across three recordings and 18 spatial projections, using the same loaded encoders and existing spatial cache; no speed win. The catalog adds only its small manifest, not duplicate native tensors.
 
 **Historical re-encoding qualification:** the stricter pre-registered cross-run AV feature-hash check did not pass: 28/48 pooled feature hashes matched the earlier E314 cache (24 video and 4 audio); 20 audio feature hashes differed despite two current re-encodes being byte-exact to one another and genuine source-byte verification. Diagnostic thread-count changes did not recover the historical exact audio bytes. All 234 query ranks/metadata matched E314, with maximum score difference 4.47e-8, below the fixed 1e-6 readout tolerance. Exact same-cache preservation is verified; cross-environment bitwise encoder reproducibility is not established. The 40 historical spatial observations and 72 projection hashes all matched E316 exactly. No candidate accuracy or compute promotion is claimed. This release is a source-only implementation preview of the working catalog interface.
+
+
+## Same-device native Aria observation integration (0.3.2; E318)
+
+One genuine [official Aria Gen2 tutorial sample](https://github.com/facebookresearch/projectaria_gen2_depth_from_stereo/tree/1d9e472adccd587dd75a821a01a997eeb9bbc315), previously used by RC16, with publisher-provided open-loop estimated pose. VRS 268,194,147 bytes and matching MPS archive 384,609,694 bytes each verified by two independent original downloads. Only the open-loop trajectory from the MPS archive was read for geometry; 32,470 actual timestamped estimated poses. The publisher pose is precomputed offline, not independent physical truth. No derived source data or private source files are published.
+
+| Real same-device test | Result |
+|---|---:|
+| Fixed RGB positions (indices 0, 5, ..., 115) | 24 |
+| Actual native RGB / 8-channel PCM / estimated stereo observations | 24 / 23 / 22 |
+| Fully available synchronized slots | 22/24 |
+| Total retained and verified native bundles | 69 |
+| All valid estimated world points across 22 stereo views | 531,499 |
+| Maximum left/right stereo skew | 0.00222 ms |
+| Stereo age range at aligned RGB query | 0.911–4.334 ms |
+| Actual prior supplied pose age range at stereo time | 0.000036–0.002338 ms |
+| Actual latest PCM sample age at aligned RGB query | 0.012–0.061 ms |
+| Original source PCM stream, samples per channel | 640,320 |
+| Native cache / catalog manifest | 410,988,259 B / 665 B |
+| CPU ingest including source hash / second source verification | 6.328 s / 7.079 s |
+| Ingest / source verification peak RSS | 256.875 / 311.113 MiB |
+| Cache-only reopen verification | 1.202 s |
+| Five repeated warm metadata query median (per aligned slot) | 0.0195 ms |
+| Five repeated warm readout median for all three native bundles (per aligned slot) | 35.723 ms |
+
+The first RGB query has no full causal PCM window and the first two have no eligible prior publisher pose. These are 3 explicitly missing modality records, not fabricated replacements. All 23 actual PCM windows contain exactly 8,000 samples/channel; each sample's integer source timestamp is retained and consecutive timestamps are exactly 62,500 ns apart. Cache access is conservatively allowed at the selected RGB query instant, not before. No source samples after that instant, future pose interpolation, or RGB frame substitution. All valid depth estimates are derived from ordinary calibrated left/right-consistent stereo; no 3D reconstruction quality or physical-truth accuracy claim.
+
+A second native SDK decode of the actual VRS checked all 24 RGB arrays, 23 actual waveform windows and original timestamp indices, 22 stereo pairs and all derived spatial arrays. Full decoded 8-channel PCM and timestamp-stream hashes matched the initial causal reader. Independent quaternion formula pose conversion max error 5.55e-16, independent homogeneous backprojection max error 0 m. The cache was relocated after the original input paths were detached, with 69/69 exact native bundles and 72 slot-level causal checks; wrong clock/frame, future, missing and unknown-source cases rejected. The measurements are local CPU implementation tests, not network latency, live camera tracking throughput or semantic recognition. No additional learned parameters or semantic accuracy improvement.
+
+Backward-compatibility regression: rebuilt the same three earlier real AV recordings and one calibrated TUM RGB-D sequence (all source bytes independently verified). The new catalog opened the existing 0.3.1 manifest without migration: 88 existing typed records, 176 causal checks, 234 same-cache AV readout rows and 72 spatial projection hashes exactly matched earlier API behavior. A mixed catalog containing those four recordings and the Aria source (five distinct source identities, 157 records) preserved all three old readout paths and 69 actual Aria native bundles; 48 wrong source-clock domain requests returned unknown. The mixed manifest was 2,485 bytes, without duplicating the underlying native caches. It does not create false alignment between independent recordings.

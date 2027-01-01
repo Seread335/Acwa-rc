@@ -12,6 +12,7 @@ from acwa_native.store import digest
 
 SCHEMA='acwa/perception-catalog/1'
 AV_CLOCK='source-relative microseconds'
+ARIA_CLOCK='Aria device nanoseconds'
 MODALITIES=('video','audio','spatial')
 
 def read(p):return json.loads(p.read_text())
@@ -46,10 +47,10 @@ def checked_index(root):
         if not folder.is_dir():raise ValueError('invalid provenance store')
     return digest(p),ix
 
-def declarations(root,av_paths,spatial_paths):
+def declarations(root,av_paths,spatial_paths,aria_paths=()):
     """Inspect only manifest structure and pin its identity; native arrays verified on open."""
     out=[];seen_paths=set();seen_sources=set()
-    for kind,paths in [('av',av_paths),('spatial',spatial_paths)]:
+    for kind,paths in [('av',av_paths),('spatial',spatial_paths),('aria',aria_paths)]:
         for rel in paths:
             path=child(root,rel); rel=str(path.relative_to(root))
             if any(path==x or path in x.parents or x in path.parents for x in seen_paths):
@@ -67,7 +68,7 @@ def declarations(root,av_paths,spatial_paths):
                     indexes[e['path']]=h
                 sources=[dict(source_sha=hexsha(e['source_sha']),clock=AV_CLOCK,frame=None,modalities=['video','audio'],records=2*e['windows']) for e in m['sources']]
                 d=dict(kind=kind,path=rel,manifest_sha=digest(path/'session.json'),indexes=indexes,sources=sources)
-            else:
+            elif kind=='spatial':
                 import spatial_session as sp
                 base=child(path,'evidence');h,ix=checked_index(base);group={}
                 for e in ix['entries'].values():
@@ -79,6 +80,14 @@ def declarations(root,av_paths,spatial_paths):
                     if (entry['clock'],entry['frame'])!=(m['clock'],m['frame']):raise ValueError('mixed source domains')
                     entry['records']+=1
                 sources=list(group.values());d=dict(kind=kind,path=rel,manifest_sha=h,sources=sources)
+            else:
+                import aria_session as ar
+                m=read(child(path,'aria-session.json'))
+                h,ix=checked_index(child(path,'evidence'))
+                source=hexsha(m['source_sha'])
+                if m['schema']!=ar.SCHEMA or m['clock']!=ar.CLOCK or m['frame']!=ar.FRAME or h!=m['index_sha'] or {v['source_sha256'] for v in ix['entries'].values()}!={source}:raise ValueError('Aria source/domain mismatch')
+                sources=[dict(source_sha=source,clock=ar.CLOCK,frame=ar.FRAME,modalities=list(ar.MODS),records=sum(m['modality_counts'].values()))]
+                d=dict(kind=kind,path=rel,manifest_sha=digest(path/'aria-session.json'),index_sha=h,sources=sources)
             if not sources:raise ValueError('empty source set')
             for src in sources:
                 if src['source_sha'] in seen_sources:raise ValueError('duplicate recording identity; no implicit synchronization')
@@ -97,9 +106,9 @@ class Catalog:
             expected=read(f)
         if expected['schema']!=SCHEMA:raise ValueError('catalog schema')
         entries=expected['caches']
-        recomputed=declarations(root,[e['path'] for e in entries if e['kind']=='av'],[e['path'] for e in entries if e['kind']=='spatial'])
+        recomputed=declarations(root,[e['path'] for e in entries if e['kind']=='av'],[e['path'] for e in entries if e['kind']=='spatial'],[e['path'] for e in entries if e['kind']=='aria'])
         if recomputed!=entries:raise ValueError('catalog source/manifest fingerprint changed')
-        self.entries=entries;self.sources={};self.av={};self.spatial={}
+        self.entries=entries;self.sources={};self.av={};self.spatial={};self.aria={}
         self.audit=[]
         for e in entries:
             path=child(root,e['path'])
@@ -115,7 +124,7 @@ class Catalog:
                     native_streams+=len(snap.streams)
                 self.av[e['path']]=(path,m,mem)
                 self.audit.append(dict(kind='av',path=e['path'],records=summary['records'],native_streams=native_streams,original_present=summary['original_present'],memory_sha=summary['memory_sha']))
-            else:
+            elif e['kind']=='spatial':
                 import spatial_session as sp
                 count=0;points=0
                 for src in e['sources']:
@@ -125,13 +134,19 @@ class Catalog:
                     count+=len(snap.streams);points+=sum(int(v.shape[1]) for _,v,*_ in snap.streams)
                     if set(snap.spatial_domains.values())!={(src['clock'],src['frame'])}:raise ValueError('spatial domain changed')
                 self.audit.append(dict(kind='spatial',path=e['path'],records=count,native_points=points))
+            else:
+                import aria_session as ar
+                session=ar.AriaSession(path);summary=session.inspect();source=e['sources'][0]
+                if summary['records']!=source['records'] or summary['source_sha']!=source['source_sha']:raise ValueError('Aria catalog mismatch')
+                self.aria[source['source_sha']]=session
+                self.audit.append(dict(kind='aria',path=e['path'],**summary))
             for src in e['sources']:self.sources[src['source_sha']]=(e['kind'],e['path'],src)
     @classmethod
-    def build(cls,root,av=(),spatial=()):
+    def build(cls,root,av=(),spatial=(),aria=()):
         root=pathlib.Path(root).resolve()
         f=root/'catalog.json'
         if f.exists() or f.is_symlink():raise FileExistsError('immutable catalog already exists')
-        expected=dict(schema=SCHEMA,caches=declarations(root,av,spatial))
+        expected=dict(schema=SCHEMA,caches=declarations(root,av,spatial,aria))
         obj=cls(root,expected)
         # No arrays are written. Exclusive creation refuses a concurrent rebuild.
         with f.open('x') as handle:json.dump(expected,handle,indent=2)
@@ -144,6 +159,7 @@ class Catalog:
         kind,path,meta=self.sources[source]
         if (clock,frame)!=(meta['clock'],meta['frame']):return {m:unknown('coordinate_or_clock_mismatch') for m in MODALITIES}
         if not all(isinstance(x,(int,float)) and not isinstance(x,bool) and math.isfinite(x) for x in (at,asof)):raise ValueError('invalid query time')
+        if kind=='aria':return self.aria[source].at(at,asof)
         if kind=='av':
             if type(at)!=int or type(asof)!=int:raise ValueError('AV clock requires integer microseconds')
             _,_,mem=self.av[path]
@@ -178,6 +194,7 @@ class Catalog:
         selected=self.at(source,at,asof,clock=clock,frame=frame)[modality]
         if selected['status']!='observed':return selected
         kind,path,_=self.sources[source]
+        if kind=='aria':return self.aria[source].native(modality,at,asof)
         if kind=='av':
             from acwa_native.index import NativeEvidenceIndex
             base,_,mem=self.av[path];record=mem.manifest['records'][selected['key']]
@@ -193,7 +210,7 @@ class Catalog:
     def project(self,source,request):
         if source not in self.sources:return dict(unknown('unknown_source'),depths={},keys=[])
         kind,_,meta=self.sources[source]
-        if kind!='spatial':return dict(unknown('absent_modality'),depths={},keys=[])
+        if kind!='spatial':return dict(unknown('unsupported_projection_for_source' if kind=='aria' else 'absent_modality'),depths={},keys=[])
         if (request.get('clock'),request.get('frame'))!=(meta['clock'],meta['frame']):return dict(unknown('coordinate_or_clock_mismatch'),depths={},keys=[])
         import spatial_session as sp
         return sp.historical(self.spatial[source][1],source,**request)
@@ -202,7 +219,7 @@ class Catalog:
         if not self.av:return []
         import session
         # Search reopens its native session; enforce the original manifest fingerprint.
-        current=declarations(self.root,[e["path"] for e in self.entries if e["kind"]=="av"],[e["path"] for e in self.entries if e["kind"]=="spatial"])
+        current=declarations(self.root,[e["path"] for e in self.entries if e["kind"]=="av"],[e["path"] for e in self.entries if e["kind"]=="spatial"],[e["path"] for e in self.entries if e["kind"]=="aria"])
         if current!=self.entries:raise ValueError("catalog source/manifest fingerprint changed")
         rows=[]
         for path,_,_ in self.av.values():rows.extend(session.search(path,queries,models,top))
@@ -213,17 +230,17 @@ def main():
     for name in ('build','inspect','at','project','search'):
         c=sub.add_parser(name);c.add_argument('root')
         if name=='build':
-            c.add_argument('--av',action='append',default=[]);c.add_argument('--spatial',action='append',default=[])
+            c.add_argument('--av',action='append',default=[]);c.add_argument('--spatial',action='append',default=[]);c.add_argument('--aria',action='append',default=[])
         elif name=='at':
             c.add_argument('source_sha');c.add_argument('at');c.add_argument('asof');c.add_argument('--clock',required=True);c.add_argument('--frame')
         elif name=='project':
             c.add_argument('source_sha');c.add_argument('request');c.add_argument('output')
         elif name=='search':
             c.add_argument('queries',nargs='+');c.add_argument('--xclip-dir',default=str(P/'models/xclip'));c.add_argument('--clap-dir',default=str(P/'models/xxs'));c.add_argument('--readout-dir');c.add_argument('--top',type=int,default=3)
-    args=p.parse_args();cat=Catalog.build(args.root,args.av,args.spatial) if args.cmd=='build' else Catalog(args.root)
+    args=p.parse_args();cat=Catalog.build(args.root,args.av,args.spatial,args.aria) if args.cmd=='build' else Catalog(args.root)
     if args.cmd in ('build','inspect'):r=cat.inspect()
     elif args.cmd=='at':
-        cast=int if args.clock==AV_CLOCK else float;r=cat.at(args.source_sha,cast(args.at),cast(args.asof),clock=args.clock,frame=args.frame)
+        cast=int if args.clock in (AV_CLOCK,ARIA_CLOCK) else float;r=cat.at(args.source_sha,cast(args.at),cast(args.asof),clock=args.clock,frame=args.frame)
     elif args.cmd=='project':
         r=cat.project(args.source_sha,read(pathlib.Path(args.request)))
         np.savez(args.output,**r.pop('depths'),**({'support':r.pop('support')} if 'support' in r else {}))

@@ -28,6 +28,22 @@ def main():
                 row=next(x for x in timeline['windows'] if [round(v*1e6) for v in x['span_s']]==[lo,hi])
                 if {k:sha(v) for k,v in b['arrays'].items()}!=row['streams'][mod]['hashes']:raise ValueError('AV native parity')
                 native_count+=1
+        elif kind=='aria':
+            sess=c.aria[source];domain=dict(clock=meta['clock'],frame=meta['frame'])
+            for row in sess.manifest['rows']:
+                at=row['query_ns']
+                if at is None:continue
+                current=c.at(source,at,at,**domain);earlier=c.at(source,at,at-1,**domain)
+                if current!=sess.at(at,at) or earlier!=sess.at(at,at-1):raise ValueError('Aria causal parity')
+                for mode,v in row['observations'].items():
+                    count+=2
+                    if v['status']!='observed':
+                        if current[mode]['status']!='unknown' or earlier[mode]['status']!='unknown':raise ValueError('Aria missing observation mismatch')
+                        continue
+                    if earlier[mode]['reason']!='not_yet_observed':raise ValueError('Aria future evidence')
+                    b=c.native(source,mode,at,at,**domain)
+                    if b['stream_id']!=v['key'] or {k:sha(x) for k,x in b['arrays'].items()}!=v['hashes'] or any(x.flags.writeable for x in b['arrays'].values()):raise ValueError('Aria native parity')
+                    native_count+=1
         else:
             ix,snap=c.spatial[source]
             for st,_,span,avail in snap.streams:
