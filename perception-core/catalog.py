@@ -47,10 +47,10 @@ def checked_index(root):
         if not folder.is_dir():raise ValueError('invalid provenance store')
     return digest(p),ix
 
-def declarations(root,av_paths,spatial_paths,aria_paths=()):
+def declarations(root,av_paths,spatial_paths,aria_paths=(),acoustic_paths=()):
     """Inspect only manifest structure and pin its identity; native arrays verified on open."""
     out=[];seen_paths=set();seen_sources=set()
-    for kind,paths in [('av',av_paths),('spatial',spatial_paths),('aria',aria_paths)]:
+    for kind,paths in [('av',av_paths),('spatial',spatial_paths),('aria',aria_paths),('acoustic',acoustic_paths)]:
         for rel in paths:
             path=child(root,rel); rel=str(path.relative_to(root))
             if any(path==x or path in x.parents or x in path.parents for x in seen_paths):
@@ -80,6 +80,13 @@ def declarations(root,av_paths,spatial_paths,aria_paths=()):
                     if (entry['clock'],entry['frame'])!=(m['clock'],m['frame']):raise ValueError('mixed source domains')
                     entry['records']+=1
                 sources=list(group.values());d=dict(kind=kind,path=rel,manifest_sha=h,sources=sources)
+            elif kind=='acoustic':
+                import acoustic_session as ac
+                m=read(child(path,'acoustic-session.json'));h,ix=checked_index(child(path,'evidence'))
+                source=hexsha(m['source_sha'])
+                if m['schema']!=ac.SCHEMA or m['clock']!=ac.CLOCK or m['frame'] is not None or h!=m['index_sha'] or set(ix['entries'])!={m['stream']} or ix['entries'][m['stream']]['source_sha256']!=source:raise ValueError('acoustic source/domain mismatch')
+                sources=[dict(source_sha=source,clock=ac.CLOCK,frame=None,modalities=['audio'],records=1)]
+                d=dict(kind=kind,path=rel,manifest_sha=digest(path/'acoustic-session.json'),index_sha=h,sources=sources)
             else:
                 import aria_session as ar
                 m=read(child(path,'aria-session.json'))
@@ -106,9 +113,9 @@ class Catalog:
             expected=read(f)
         if expected['schema']!=SCHEMA:raise ValueError('catalog schema')
         entries=expected['caches']
-        recomputed=declarations(root,[e['path'] for e in entries if e['kind']=='av'],[e['path'] for e in entries if e['kind']=='spatial'],[e['path'] for e in entries if e['kind']=='aria'])
+        recomputed=declarations(root,[e['path'] for e in entries if e['kind']=='av'],[e['path'] for e in entries if e['kind']=='spatial'],[e['path'] for e in entries if e['kind']=='aria'],[e['path'] for e in entries if e['kind']=='acoustic'])
         if recomputed!=entries:raise ValueError('catalog source/manifest fingerprint changed')
-        self.entries=entries;self.sources={};self.av={};self.spatial={};self.aria={}
+        self.entries=entries;self.sources={};self.av={};self.spatial={};self.aria={};self.acoustic={}
         self.audit=[]
         for e in entries:
             path=child(root,e['path'])
@@ -134,6 +141,12 @@ class Catalog:
                     count+=len(snap.streams);points+=sum(int(v.shape[1]) for _,v,*_ in snap.streams)
                     if set(snap.spatial_domains.values())!={(src['clock'],src['frame'])}:raise ValueError('spatial domain changed')
                 self.audit.append(dict(kind='spatial',path=e['path'],records=count,native_points=points))
+            elif e['kind']=='acoustic':
+                import acoustic_session as ac
+                session=ac.AcousticSession(path);summary=session.inspect();source=e['sources'][0]
+                if summary['source_sha']!=source['source_sha']:raise ValueError('acoustic source mismatch')
+                self.acoustic[source['source_sha']]=session
+                self.audit.append(dict(kind='acoustic',path=e['path'],**summary))
             else:
                 import aria_session as ar
                 session=ar.AriaSession(path);summary=session.inspect();source=e['sources'][0]
@@ -142,11 +155,11 @@ class Catalog:
                 self.audit.append(dict(kind='aria',path=e['path'],**summary))
             for src in e['sources']:self.sources[src['source_sha']]=(e['kind'],e['path'],src)
     @classmethod
-    def build(cls,root,av=(),spatial=(),aria=()):
+    def build(cls,root,av=(),spatial=(),aria=(),acoustic=()):
         root=pathlib.Path(root).resolve()
         f=root/'catalog.json'
         if f.exists() or f.is_symlink():raise FileExistsError('immutable catalog already exists')
-        expected=dict(schema=SCHEMA,caches=declarations(root,av,spatial,aria))
+        expected=dict(schema=SCHEMA,caches=declarations(root,av,spatial,aria,acoustic))
         obj=cls(root,expected)
         # No arrays are written. Exclusive creation refuses a concurrent rebuild.
         with f.open('x') as handle:json.dump(expected,handle,indent=2)
@@ -160,6 +173,8 @@ class Catalog:
         if (clock,frame)!=(meta['clock'],meta['frame']):return {m:unknown('coordinate_or_clock_mismatch') for m in MODALITIES}
         if not all(isinstance(x,(int,float)) and not isinstance(x,bool) and math.isfinite(x) for x in (at,asof)):raise ValueError('invalid query time')
         if kind=='aria':return self.aria[source].at(at,asof)
+        if kind=='acoustic':
+            out['audio']=self.acoustic[source].at(at,asof);return out
         if kind=='av':
             if type(at)!=int or type(asof)!=int:raise ValueError('AV clock requires integer microseconds')
             _,_,mem=self.av[path]
@@ -195,6 +210,7 @@ class Catalog:
         if selected['status']!='observed':return selected
         kind,path,_=self.sources[source]
         if kind=='aria':return self.aria[source].native(modality,at,asof)
+        if kind=='acoustic':return self.acoustic[source].native(at,asof)
         if kind=='av':
             from acwa_native.index import NativeEvidenceIndex
             base,_,mem=self.av[path];record=mem.manifest['records'][selected['key']]
@@ -223,7 +239,7 @@ class Catalog:
         if not self.av:return []
         import session
         # Search reopens its native session; enforce the original manifest fingerprint.
-        current=declarations(self.root,[e["path"] for e in self.entries if e["kind"]=="av"],[e["path"] for e in self.entries if e["kind"]=="spatial"],[e["path"] for e in self.entries if e["kind"]=="aria"])
+        current=declarations(self.root,[e["path"] for e in self.entries if e["kind"]=="av"],[e["path"] for e in self.entries if e["kind"]=="spatial"],[e["path"] for e in self.entries if e["kind"]=="aria"],[e["path"] for e in self.entries if e["kind"]=="acoustic"])
         if current!=self.entries:raise ValueError("catalog source/manifest fingerprint changed")
         rows=[]
         for path,_,_ in self.av.values():rows.extend(session.search(path,queries,models,top))
@@ -234,14 +250,14 @@ def main():
     for name in ('build','inspect','at','project','search'):
         c=sub.add_parser(name);c.add_argument('root')
         if name=='build':
-            c.add_argument('--av',action='append',default=[]);c.add_argument('--spatial',action='append',default=[]);c.add_argument('--aria',action='append',default=[])
+            c.add_argument('--av',action='append',default=[]);c.add_argument('--spatial',action='append',default=[]);c.add_argument('--aria',action='append',default=[]);c.add_argument('--acoustic',action='append',default=[])
         elif name=='at':
             c.add_argument('source_sha');c.add_argument('at');c.add_argument('asof');c.add_argument('--clock',required=True);c.add_argument('--frame')
         elif name=='project':
             c.add_argument('source_sha');c.add_argument('request');c.add_argument('output')
         elif name=='search':
             c.add_argument('queries',nargs='+');c.add_argument('--xclip-dir',default=str(P/'models/xclip'));c.add_argument('--clap-dir',default=str(P/'models/xxs'));c.add_argument('--readout-dir');c.add_argument('--top',type=int,default=3)
-    args=p.parse_args();cat=Catalog.build(args.root,args.av,args.spatial,args.aria) if args.cmd=='build' else Catalog(args.root)
+    args=p.parse_args();cat=Catalog.build(args.root,args.av,args.spatial,args.aria,args.acoustic) if args.cmd=='build' else Catalog(args.root)
     if args.cmd in ('build','inspect'):r=cat.inspect()
     elif args.cmd=='at':
         cast=int if args.clock in (AV_CLOCK,ARIA_CLOCK) else float;r=cat.at(args.source_sha,cast(args.at),cast(args.asof),clock=args.clock,frame=args.frame)

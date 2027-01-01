@@ -6,13 +6,13 @@ ACWA-World explores how an AI system can retain, retrieve and associate sensory 
 
 The runnable baseline release, **Direct AV 0.4**, processes genuine audio waveforms and video frames with pretrained encoders. It stores native representations alongside their timestamps and original observations, allowing later queries without decoding the source again.
 
-The newest source preview, **[Perception Memory Core 0.3.3](perception-core/)**, extends direct file-to-native evidence and frozen LLM bridge interfaces with a unified, locally stored audiovisual session: ingest multiple recordings once, query shared memory and retrieve synchronized typed observations by time. An optional locally extracted readout mode avoids loading the full sensory encoders for cached queries. The same native evidence storage now also accepts calibrated RGB-D spatial observations with supplied camera poses and can reproject historical measured surfaces into a later view. No model training or target depth is needed for that readout. The source release does not include private learned bridge checkpoints. Its independent raw-input cache inspection works without them. A relocatable perception catalog provides a single API for source-scoped audio/video and calibrated spatial memory, including the original numeric bundles, without copying those caches. Independent recordings are not synchronized. A new Aria input adapter keeps actual native RGB, eight-channel microphone audio and estimated stereo geometry from one device clock in the same source-scoped catalog, without additional encoding; an optional linked feature cache also produces frozen XCLIP video and CLAP waveform representations with exactly the same source-time and geometry identities.
+The newest source preview, **[Perception Memory Core 0.3.4](perception-core/)**, extends direct file-to-native evidence and frozen LLM bridge interfaces with a unified, locally stored audiovisual session: ingest multiple recordings once, query shared memory and retrieve synchronized typed observations by time. An optional locally extracted readout mode avoids loading the full sensory encoders for cached queries. The same native evidence storage now also accepts calibrated RGB-D spatial observations with supplied camera poses and can reproject historical measured surfaces into a later view. No model training or target depth is needed for that readout. The source release does not include private learned bridge checkpoints. Its independent raw-input cache inspection works without them. A relocatable perception catalog provides a single API for source-scoped audio/video and calibrated spatial memory, including the original numeric bundles, without copying those caches. Independent recordings are not synchronized. A new Aria input adapter keeps actual native RGB, eight-channel microphone audio and estimated stereo geometry from one device clock in the same source-scoped catalog, without additional encoding; an optional linked feature cache also produces frozen XCLIP video and CLAP waveform representations with exactly the same source-time and geometry identities.
 
 ## Releases
 
 | Version | Scope | Status |
 |---|---|---|
-| [Perception Memory Core 0.3.3](perception-core/) | Unified AV/spatial catalog, same-device Aria native evidence and linked model-native AV | New source preview |
+| [Perception Memory Core 0.3.4](perception-core/) | Unified AV/spatial catalog, same-device Aria native evidence, linked model-native AV, physical acoustic memory | New source preview |
 | [Direct AV 0.4](direct-av/) | Audio recognition, video event retrieval, time-indexed native evidence | Runnable baseline |
 | [Sense 0.4](https://github.com/Seread335/Acwa-rc/tree/sense-0.4) | Experimental Omni integration | Earlier release |
 | [World RC16](README-RC16.md) | Calibrated spatial and acoustic state, small learned heads | Earlier release, retained |
@@ -106,3 +106,6 @@ Feedback through GitHub issues is welcome, especially reproducible failure cases
 ## License
 
 Original ACWA source code is licensed under [Apache 2.0](LICENSE). See [licensing scope](LICENSING.md) and [NOTICE](NOTICE). Third-party components, datasets and model checkpoints retain their separate terms; the RC16 learned checkpoints remain noncommercial research artifacts.
+
+
+**0.3.4:** Optional offline physical acoustic memory for direct PCM16, pitch and relative waveform energy. No ASR, no added learned weights. Verified source-detached query and typed Catalog integration; see [Perception Memory Core](perception-core/README.md).

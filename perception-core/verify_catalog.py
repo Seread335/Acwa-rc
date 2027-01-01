@@ -44,6 +44,14 @@ def main():
                     b=c.native(source,mode,at,at,**domain)
                     if b['stream_id']!=v['key'] or {k:sha(x) for k,x in b['arrays'].items()}!=v['hashes'] or any(x.flags.writeable for x in b['arrays'].values()):raise ValueError('Aria native parity')
                     native_count+=1
+        elif kind=='acoustic':
+            sess=c.acoustic[source];end=sess.manifest['duration_us'];domain=dict(clock=meta['clock'],frame=meta['frame'])
+            for at in (0,end//2,end-1):
+                actual=c.at(source,at,end,**domain)['audio'];before=c.at(source,at,end-1,**domain)['audio']
+                if actual!=sess.at(at,end) or before['status']!='unknown':raise ValueError('acoustic timing parity')
+                b=c.native(source,'audio',at,end,**domain)
+                if {k:sha(v) for k,v in b['arrays'].items()}!={k:sha(v) for k,v in sess.arrays.items()} or any(x.flags.writeable for x in b['arrays'].values()):raise ValueError('acoustic native parity')
+                native_count+=1;count+=2
         else:
             ix,snap=c.spatial[source]
             for st,_,span,avail in snap.streams:

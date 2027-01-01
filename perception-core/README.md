@@ -1,4 +1,4 @@
-# ACWA Perception Memory Core — 0.3.3 source preview
+# ACWA Perception Memory Core — 0.3.4 source preview
 
 ACWA is an experimental, local perception and memory component. This release extends the existing typed memory and Direct AV encoders with a shared, relocatable audiovisual session. Existing single-file commands remain available. It does not replace the older RC16 or Sense releases.
 
@@ -223,3 +223,24 @@ linked = catalog.model_features("features")
 ```
 
 For the CLI use `aria_features.py at ROOT features QUERY_NS ASOF_NS --clock "Aria device nanoseconds" --frame "estimated MPS odometry world metres"` to inspect the linked records. Provide a real cutoff `aria_features.py search ROOT features ASOF_NS "a person walking"` for new query retrieval. No future windows can be returned; the scores rank candidate intervals rather than verify an event occurred. The ordinary native readout is preserved. No new ACWA model parameters are trained, and the linked feature cache is not a final language-model bridge.
+
+
+## Physical acoustic memory (0.3.4)
+
+Read original mono PCM16 recordings locally without a speech-to-text model. The optional acoustic path uses Praat autocorrelation (60–600 Hz) and centered 20 ms waveform RMS relative to digital full scale, sampled on a 10 ms grid. The original PCM and exact Praat time/frequency arrays are retained in the existing native evidence store. It adds no learned weights; does not infer emotion, calibrated sound pressure, semantic meaning, or source location. It is offline: queries before the recording ends explicitly return unknown.
+
+```sh
+cd perception-core
+pip install numpy==2.2.6 soundfile==0.14.0 praat-parselmouth==0.4.6
+python acoustic_session.py ingest /path/to/mono-pcm16.wav catalog-root/acoustic
+python acoustic_session.py inspect catalog-root/acoustic
+# All query times are integer microseconds; use the actual recording duration for as-of.
+python acoustic_session.py query catalog-root/acoustic 0 200000 RECORDING_DURATION_US
+python catalog.py build catalog-root --acoustic acoustic
+python catalog.py inspect catalog-root
+python verify_catalog.py catalog-root
+```
+
+The same Catalog API can hold independent acoustic, AV, calibrated spatial and Aria sources, without equating their clocks. Use `Catalog.native(source_sha, 'audio', at_us, asof_us, clock='source-relative microseconds')` to access the exact numerical bundle. Use `Catalog.acoustic[source_sha].query(start_us, end_us, asof_us)` for physical interval summaries; unvoiced pitch is unknown. Query-time loading needs NumPy only and does not reopen media or import Praat. The full private cache contains original waveform samples: keep it locally.
+
+On eight real held recordings (59.4 s), 384 interval queries were exactly reproduced from the source-detached cache in 47.6 ms including verified catalog loading. Five paired CPU runs reduced median elapsed time for twelve successive query workloads from 1.728 s with repeated direct extraction to 0.275 s including the first ingest and verified reopening (median paired reduction 84.4%, bootstrap interval 79.2–84.9%). Extracting once with all queries known in advance was faster (0.149 s): cache reuse is for persistent new queries, not faster one-off processing. See [Evaluation](EVALUATION.md).

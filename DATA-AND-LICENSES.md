@@ -12,3 +12,7 @@ The checkpoints contain learned coefficients and normalization metadata, not the
 - Python dependencies are installed separately under their respective licences.
 
 No endorsement by any named dataset provider is implied. All reported performance concerns the specific original real-data experiments, not universal accuracy or product fitness.
+
+### PTDB-TUG (physical acoustic evaluation, 0.3.4)
+
+The [publisher database](https://www.spsc.tugraz.at/databases-and-tools/ptdb-tug-pitch-tracking-database-from-graz-university-of-technology.html) supplies original microphone recordings and independent laryngograph-derived pitch references under publisher ODbL/DbCL terms. No audio or derived arrays are published here. Praat/Parselmouth and SoundFile are independently licensed optional dependencies; original ACWA code is Apache-2.0.
