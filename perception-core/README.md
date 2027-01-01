@@ -1,4 +1,4 @@
-# ACWA Perception Memory Core — 0.3 source preview
+# ACWA Perception Memory Core — 0.3.1 source preview
 
 ACWA is an experimental, local perception and memory component. This release extends the existing typed memory and Direct AV encoders with a shared, relocatable audiovisual session. Existing single-file commands remain available. It does not replace the older RC16 or Sense releases.
 
@@ -11,6 +11,8 @@ ACWA is an experimental, local perception and memory component. This release ext
 - Not a general-purpose 3D model, an AGI, learned cross-modal semantic fusion, or a claim of real-time full-frame video understanding. Existing spatial bridge reads an explicitly typed metric relation from a calibrated geometry system; calibrated RGB-D input is now supported by the spatial memory CLI below, independently of the frozen LLM bridge.
 
 - **Calibrated spatial memory (0.3):** exact decoded uint16 depth, RGB, supplied calibrated pose and full valid world points share the existing native evidence index format. Historical projection uses observed surfaces only and returns unknown where unsupported. The current spatial CLI is separate from AV session ingestion: clock/coordinate domains must not be conflated.
+
+- **Source-scoped perception catalog (0.3.1):** one API and CLI reference existing AV and spatial cache directories, expose exact numeric observations, and delegate query and projection to the verified engines. Independent recordings retain distinct clocks and coordinate frames. No learned fusion, additional sensor encoding, or duplicated native cache is introduced.
 
 ## Run locally
 
@@ -108,3 +110,33 @@ python evaluate_spatial.py evaluation-output archive-a.tgz archive-b.tgz groundt
 ```
 
 The new output directory contains the verified source extraction, exact native cache, held projections, audit and per-query metrics. This evaluator uses measured poses and a fixed timestamp selection, not guessed geometry or synthetic data. Keep these source-derived data local; the release contains code and aggregate results only.
+
+
+## One entry point for AV and spatial memory (0.3.1)
+
+Build your AV session and calibrated spatial cache using the existing commands above, inside the same parent directory. The files stay in their original cache directories. For example, if you have an AV cache under `my-memory/av` and a spatial cache under `my-memory/spatial`:
+
+```sh
+python catalog.py build my-memory --av av --spatial spatial
+python catalog.py inspect my-memory
+python catalog.py search my-memory "water being poured"
+python catalog.py project my-memory SPATIAL_SOURCE_SHA query.json depth-output.npz
+python verify_catalog.py my-memory --spatial-request SPATIAL_SOURCE_SHA query.json --query "water being poured"
+```
+
+Use actual source SHA values reported by `inspect`; no fabricated timestamps or transforms. AV times are integer microseconds relative to their own source, not wall time. To query a source at a time with an explicit availability cutoff use `catalog.py at ROOT SOURCE_SHA AT ASOF --clock "source-relative microseconds"` for AV. Spatial takes seconds in its declared source clock and requires its declared coordinate frame (add `--frame`); a spatial `at` lookup only returns an exact measured depth instant, while `project` uses prior surfaces for an estimated view. Missing, future, or wrong-domain evidence returns unknown. Search is per-source AV ranking, not an assertion that an action occurred; timestamps from unrelated sources are not compared or fused.
+
+For direct integration into another model, use the Python API from this directory:
+
+```python
+from catalog import Catalog
+catalog = Catalog("my-memory")
+# Use actual source identity and time values from the catalog:
+# result = catalog.native(source_sha, modality, at, asof, clock=clock, frame=frame)
+# If result["status"] == "observed", result["arrays"] exposes the read-only
+# native encoder tensors or calibrated spatial arrays, with metadata and hashes.
+```
+
+The catalog takes a verified immutable snapshot of local cache paths and their source/manifest identities. Relative paths keep it relocatable. Build refuses overlapping caches, duplicate recording identities, paths outside the parent, and symlinks. Reopen the catalog after moving it or modifying underlying caches; do not mutate files while a snapshot is in use. A changed source or manifest invalidates the original catalog instead of silently replacing observations. Verification protects integrity under a trusted filesystem, not against an attacker who can rewrite all local files or race a running process. Do not run with `python -O` (existing lower-level integrity assertions must remain active).
+
+Scope: this is a common evidence interface for separately recorded sources, not synchronized three-sensor reconstruction. No additional parameters, semantic accuracy improvement, or speed-up is claimed. See the evaluation report for exact same-cache replay, cross-run floating-point reproducibility limits and measured overhead.

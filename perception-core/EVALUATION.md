@@ -100,3 +100,25 @@ One real [TUM RGB-D sequence](https://cvg.cit.tum.de/data/datasets/rgbd-dataset)
 The conservative fill rule did **not** beat the strongest ordinary baseline and was not promoted as an accuracy improvement. The new reusable functionality is exact time-indexed spatial memory and cache-only geometric readout. The ordinary median increases whole-target within-10-cm coverage by 4.65 percentage points versus a single previous frame, but is a conventional multi-frame method, not novel ACWA reasoning. The data are calibrated sensor measurements with publisher camera poses, not a monocular 3D inference test. RGB/depth timestamps remain separate.
 
 Audit: independent PNG decoder (OpenCV vs Pillow) and independent quaternion transform checked all 40 observations; held prediction hashes frozen before target image reads; exact 18/18 query replay after raw source directory detached and cache relocated; explicit unknown and clock/coordinate mismatch handling. CPU wall 9.91 s for admission, projection, verification/replay and scoring (excluding data downloads/extraction); mean query 112 ms for four methods combined; peak RSS 879 MiB; native cache 346,001,666 bytes. One CPU run only, no claimed real-time or GPU benchmark. Full source-only reproducibility script and pre-registered scope are included; source archives, native cache and captures are not redistributed.
+
+
+## Unified catalog integration regression (0.3.1; E317)
+
+The same three previously evaluated genuine Perception Test recordings from the AV integration test and the same genuine calibrated TUM RGB-D sequence from the spatial test were restored from their publishers (two independently verified original byte reads each). These are four separate recordings, not one synchronized three-sensor recording. No model training, synthetic data, new labels or new accuracy result.
+
+| Practical regression | Result |
+|---|---:|
+| AV typed records / native streams | 48 / 96 |
+| Spatial records / actual world points | 40 / 10,531,512 |
+| Exact same-cache native bundles read via catalog | 88/88 |
+| AV causal checks / spatial exact and future checks | 104 / 80 |
+| Domain and missing-evidence checks | 6 |
+| AV query readouts | 15 queries, 234 rows, exact same-cache scores/ranks/metadata |
+| Historical spatial projection | 18 queries, 72 exact projection array hashes |
+| Original native cache bytes / extra catalog bytes | 391,528,666 / 1,881 |
+| Catalog build / reopen verification | 0.760 s / 0.597 s |
+| Five paired full-model readout runs, standalone vs catalog median | 2.237 s / 2.296 s (+2.65%) |
+
+All original-media paths detached, catalog parent relocated, exact cached numerical bundles remained usable. Manifest mismatch and path escape are refused. Existing source-specific APIs remain unchanged. Measured readout combines five AV query terms across three recordings and 18 spatial projections, using the same loaded encoders and existing spatial cache; no speed win. The catalog adds only its small manifest, not duplicate native tensors.
+
+**Historical re-encoding qualification:** the stricter pre-registered cross-run AV feature-hash check did not pass: 28/48 pooled feature hashes matched the earlier E314 cache (24 video and 4 audio); 20 audio feature hashes differed despite two current re-encodes being byte-exact to one another and genuine source-byte verification. Diagnostic thread-count changes did not recover the historical exact audio bytes. All 234 query ranks/metadata matched E314, with maximum score difference 4.47e-8, below the fixed 1e-6 readout tolerance. Exact same-cache preservation is verified; cross-environment bitwise encoder reproducibility is not established. The 40 historical spatial observations and 72 projection hashes all matched E316 exactly. No candidate accuracy or compute promotion is claimed. This release is a source-only implementation preview of the working catalog interface.
