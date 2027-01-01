@@ -1,4 +1,4 @@
-# ACWA Perception Memory Core — 0.2.1 source preview
+# ACWA Perception Memory Core — 0.3 source preview
 
 ACWA is an experimental, local perception and memory component. This release extends the existing typed memory and Direct AV encoders with a shared, relocatable audiovisual session. Existing single-file commands remain available. It does not replace the older RC16 or Sense releases.
 
@@ -8,7 +8,9 @@ ACWA is an experimental, local perception and memory component. This release ext
 - **Typed memory:** local verified records, strict modality checks, exact tensor types/shapes/checksums and explicit unknown state.
 - **AV session:** reuse the established Direct AV 2-second synchronized native cache, with multiple source recordings in one typed memory. A single shared encoder load supports new text queries across all sources; the source media need not be reopened. The causal time lookup refuses to return a window before its end.
 - **Optional LLM bridge source:** three model-specific small adapters for one shared frozen SmolLM2-135M. The research checkpoints are **not distributed in this public source preview**. A compatible, verified private checkpoint directory is required for `ask`. The raw encoder and cache inspection work without any learned ACWA bridge weights.
-- Not a general-purpose 3D model, an AGI, learned cross-modal semantic fusion, or a claim of real-time full-frame video understanding. Existing spatial bridge reads an explicitly typed metric relation from a calibrated geometry system; raw 3D input is not included in this CLI.
+- Not a general-purpose 3D model, an AGI, learned cross-modal semantic fusion, or a claim of real-time full-frame video understanding. Existing spatial bridge reads an explicitly typed metric relation from a calibrated geometry system; calibrated RGB-D input is now supported by the spatial memory CLI below, independently of the frozen LLM bridge.
+
+- **Calibrated spatial memory (0.3):** exact decoded uint16 depth, RGB, supplied calibrated pose and full valid world points share the existing native evidence index format. Historical projection uses observed surfaces only and returns unknown where unsupported. The current spatial CLI is separate from AV session ingestion: clock/coordinate domains must not be conflated.
 
 ## Run locally
 
@@ -81,3 +83,28 @@ See [Evaluation](EVALUATION.md) for the actual evidence and limitations. The dir
 ## License
 
 Original ACWA source code: Apache-2.0. The upstream models and datasets retain their own licenses. This release contains **source only**, public model metadata and aggregate metrics, not any raw research media, derived feature caches or trained ACWA weights. CLAP-derived audio bridge research used noncommercial ESC-50 data and its checkpoint is not distributed.
+
+
+## Calibrated RGB-D spatial memory (0.3)
+
+No model download or learned ACWA weights are needed for this path. From the full repository, install NumPy and Pillow. The camera must supply registered RGB and 16-bit depth PNGs, known metric depth factor, calibrated intrinsics, and a supplied rigid world-to-camera transformation (R, T), where camera coordinates = R @ world + T. Each admitted frame retains the original decoded native arrays and image hashes. The source SHA is the caller's recording identity; the CLI checks individual image bytes, not the entirety of a caller-supplied recording archive.
+
+For each actual pose/depth/RGB observation, prepare metadata JSON with keys `depth_s`, `rgb_s`, `pose_s`, `K` (fx, fy, cx, cy), `pose` (R, T), `depth_factor`, `clock`, `frame`. Use physical timestamps in seconds and explicitly name the recording's time and world-coordinate domain. Supply the actual recording's SHA-256 as SOURCE_SHA. Repeat admission with different actual observations into the same cache:
+
+```sh
+cd perception-core
+pip install numpy pillow
+python spatial_session.py admit rgbd-cache SOURCE_SHA /path/depth.png /path/rgb.png observation.json
+python spatial_session.py inspect rgbd-cache SOURCE_SHA
+python spatial_session.py project rgbd-cache SOURCE_SHA query.json projection.npz
+```
+
+The query JSON has keys `start_s`, `asof_s`, `K`, `pose`, `shape` (height, width), `clock`, `frame`; optional `history` is 1–5. Supply a real camera pose at the query instant. The output contains the latest single-frame projection, union z-buffer, ordinary lower median and preserve-latest fill, plus per-pixel support count. The best ordinary multi-view baseline in the documented test was `median`; no adaptive accuracy improvement was established. Points within 0.1 m of the query camera are excluded by the existing projection routine. Zero depth means unsupported, not free space. Geometric readout is **estimated**, not measured at the query camera. It cannot reconstruct unobserved surfaces, infer absolute scale from uncalibrated RGB, or guarantee physical consistency with moving objects. RGB and depth timestamps are preserved separately rather than assuming perfect simultaneity.
+
+The actual TUM benchmark can be reproduced using `evaluate_spatial.py`; install SciPy and OpenCV headless in addition to NumPy/Pillow. Download the original publisher archive and standalone groundtruth twice to different local filenames using the links in [EVALUATION.md](EVALUATION.md). Run:
+
+```sh
+python evaluate_spatial.py evaluation-output archive-a.tgz archive-b.tgz groundtruth-a.txt groundtruth-b.txt
+```
+
+The new output directory contains the verified source extraction, exact native cache, held projections, audit and per-query metrics. This evaluator uses measured poses and a fixed timestamp selection, not guessed geometry or synthetic data. Keep these source-derived data local; the release contains code and aggregate results only.

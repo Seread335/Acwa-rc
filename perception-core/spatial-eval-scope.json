@@ -1,0 +1,336 @@
+{
+  "dataset": "TUM RGB-D freiburg3_structure_texture_far",
+  "url": "https://webshare.cvg.cit.tum.de/g/rgbd/dataset/freiburg3/rgbd_dataset_freiburg3_structure_texture_far.tgz",
+  "publisher_head": {
+    "bytes": 520806553,
+    "etag": "\"1f0ae099-4c6b1880e6b40\"",
+    "last_modified": "Tue, 07 Aug 2012 18:55:01 GMT"
+  },
+  "groundtruth_url": "https://webshare.cvg.cit.tum.de/g/rgbd/dataset/freiburg3/rgbd_dataset_freiburg3_structure_texture_far-groundtruth.txt",
+  "groundtruth_sha": "9012614c9fcc6ac8b1e6908cd771893443d8da23740f73a620f29f88e479b17f",
+  "groundtruth_count": 3156,
+  "groundtruth_first": 1341839113.777,
+  "groundtruth_last": 1341839145.3268,
+  "calibration_url": "https://cvg.cit.tum.de/data/datasets/rgbd-dataset/file_formats",
+  "intrinsics": [
+    535.4,
+    539.2,
+    320.1,
+    247.6
+  ],
+  "depth_factor": 5000,
+  "distortion": [
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "resolution": [
+    640,
+    480
+  ],
+  "rows": [
+    {
+      "slot": 0,
+      "target_time_s": 1341839114.277,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 1,
+      "target_time_s": 1341839114.777,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 2,
+      "target_time_s": 1341839115.277,
+      "phase": "QUERY"
+    },
+    {
+      "slot": 3,
+      "target_time_s": 1341839115.777,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 4,
+      "target_time_s": 1341839116.277,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 5,
+      "target_time_s": 1341839116.777,
+      "phase": "QUERY"
+    },
+    {
+      "slot": 6,
+      "target_time_s": 1341839117.277,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 7,
+      "target_time_s": 1341839117.777,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 8,
+      "target_time_s": 1341839118.277,
+      "phase": "QUERY"
+    },
+    {
+      "slot": 9,
+      "target_time_s": 1341839118.777,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 10,
+      "target_time_s": 1341839119.277,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 11,
+      "target_time_s": 1341839119.777,
+      "phase": "QUERY"
+    },
+    {
+      "slot": 12,
+      "target_time_s": 1341839120.277,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 13,
+      "target_time_s": 1341839120.777,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 14,
+      "target_time_s": 1341839121.277,
+      "phase": "QUERY"
+    },
+    {
+      "slot": 15,
+      "target_time_s": 1341839121.777,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 16,
+      "target_time_s": 1341839122.277,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 17,
+      "target_time_s": 1341839122.777,
+      "phase": "QUERY"
+    },
+    {
+      "slot": 18,
+      "target_time_s": 1341839123.277,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 19,
+      "target_time_s": 1341839123.777,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 20,
+      "target_time_s": 1341839124.277,
+      "phase": "QUERY"
+    },
+    {
+      "slot": 21,
+      "target_time_s": 1341839124.777,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 22,
+      "target_time_s": 1341839125.277,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 23,
+      "target_time_s": 1341839125.777,
+      "phase": "QUERY"
+    },
+    {
+      "slot": 24,
+      "target_time_s": 1341839126.277,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 25,
+      "target_time_s": 1341839126.777,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 26,
+      "target_time_s": 1341839127.277,
+      "phase": "QUERY"
+    },
+    {
+      "slot": 27,
+      "target_time_s": 1341839127.777,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 28,
+      "target_time_s": 1341839128.277,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 29,
+      "target_time_s": 1341839128.777,
+      "phase": "QUERY"
+    },
+    {
+      "slot": 30,
+      "target_time_s": 1341839129.277,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 31,
+      "target_time_s": 1341839129.777,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 32,
+      "target_time_s": 1341839130.277,
+      "phase": "QUERY"
+    },
+    {
+      "slot": 33,
+      "target_time_s": 1341839130.777,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 34,
+      "target_time_s": 1341839131.277,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 35,
+      "target_time_s": 1341839131.777,
+      "phase": "QUERY"
+    },
+    {
+      "slot": 36,
+      "target_time_s": 1341839132.277,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 37,
+      "target_time_s": 1341839132.777,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 38,
+      "target_time_s": 1341839133.277,
+      "phase": "QUERY"
+    },
+    {
+      "slot": 39,
+      "target_time_s": 1341839133.777,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 40,
+      "target_time_s": 1341839134.277,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 41,
+      "target_time_s": 1341839134.777,
+      "phase": "QUERY"
+    },
+    {
+      "slot": 42,
+      "target_time_s": 1341839135.277,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 43,
+      "target_time_s": 1341839135.777,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 44,
+      "target_time_s": 1341839136.277,
+      "phase": "QUERY"
+    },
+    {
+      "slot": 45,
+      "target_time_s": 1341839136.777,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 46,
+      "target_time_s": 1341839137.277,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 47,
+      "target_time_s": 1341839137.777,
+      "phase": "QUERY"
+    },
+    {
+      "slot": 48,
+      "target_time_s": 1341839138.277,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 49,
+      "target_time_s": 1341839138.777,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 50,
+      "target_time_s": 1341839139.277,
+      "phase": "QUERY"
+    },
+    {
+      "slot": 51,
+      "target_time_s": 1341839139.777,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 52,
+      "target_time_s": 1341839140.277,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 53,
+      "target_time_s": 1341839140.777,
+      "phase": "QUERY"
+    },
+    {
+      "slot": 54,
+      "target_time_s": 1341839141.277,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 55,
+      "target_time_s": 1341839141.777,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 56,
+      "target_time_s": 1341839142.277,
+      "phase": "QUERY"
+    },
+    {
+      "slot": 57,
+      "target_time_s": 1341839142.777,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 58,
+      "target_time_s": 1341839143.277,
+      "phase": "OBSERVE"
+    },
+    {
+      "slot": 59,
+      "target_time_s": 1341839143.777,
+      "phase": "QUERY"
+    }
+  ],
+  "scope_note": "60 time slots predetermined solely from actual publisher pose metadata before depth/RGB payload access; nearest actual depth timestamp within 0.025 seconds, nearest actual RGB timestamp within 0.035 seconds; choose last publisher pose timestamp at/before depth timestamp within 0.020 seconds. Admit complete native observations only, availability=max RGB/depth/pose times; every third slot query depth withheld from all memory/derivations; missing slots remain unknown. This is a known-calibration RGB-D integration and historical geometric reprojection diagnostic, not monocular depth estimation or independent semantic generalization. No synthetic inputs; RGB-D sensor depth and supplied motion-capture camera pose, no inferred pose claims; no audio. Source original publisher archive not yet downloaded."
+}

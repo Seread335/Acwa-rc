@@ -82,3 +82,21 @@ One SmolLM2-135M text-only base (134,515,008 parameters, exact upstream BF16 exp
 397 typed records, 374 observed and 23 explicit unknown; all 7,501 full-vocabulary rows and generated outputs reproduced exactly after original feature inputs were hidden in the same runtime. The 634 external spatial questions included 88 without sufficient observations; a correct language decoder does not repair inaccurate geometry. Actual general reasoning improvements have not been demonstrated. Audio alternate prompt accuracy is markedly weaker than canonical.
 
 Primary source provenance: [Perception Test](https://github.com/google-deepmind/perception_test), [ESC-50](https://github.com/karolpiczak/ESC-50), [BOP](https://bop.felk.cvut.cz/datasets/), [SmolLM2](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct), [XCLIP](https://huggingface.co/microsoft/xclip-base-patch32), [CLAP2-XXS](https://huggingface.co/laion/clap2-xxs-audioxl-s1B). Source terms apply separately; this public release does not redistribute benchmark media or derived weights.
+
+
+## Calibrated spatial memory (0.3; e316)
+
+One real [TUM RGB-D sequence](https://cvg.cit.tum.de/data/datasets/rgbd-dataset), Freiburg3 structure texture far, previously exposed recording family; static scene diagnostic, not an independent dataset transfer. [Publisher archive](https://webshare.cvg.cit.tum.de/g/rgbd/dataset/freiburg3/rgbd_dataset_freiburg3_structure_texture_far.tgz) (520,806,553 bytes, two independent exact reads, SHA-256 `3f58c707f54c93b68fecd77293630e96a76d7b0f2703eb8ad9cff45ba4bbb81a`); [publisher pose file](https://webshare.cvg.cit.tum.de/g/rgbd/dataset/freiburg3/rgbd_dataset_freiburg3_structure_texture_far-groundtruth.txt) (two exact reads, 3,156 poses, SHA-256 `9012614c9fcc6ac8b1e6908cd771893443d8da23740f73a620f29f88e479b17f`). [Official calibration](https://cvg.cit.tum.de/data/datasets/rgbd-dataset/file_formats): native 640x480 registered RGB-D, fx 535.4, fy 539.2, cx 320.1, cy 247.6, depth divisor 5000 m conversion.
+
+60 predetermined slots from pose metadata before pixel inspection; 40 admitted observations and 18/20 selected held depth queries (2 failed timestamp tolerance, not replaced). Each query used at most five earlier available observations with known measured camera pose, never its own depth for prediction. Actual 10,531,512 valid world points, 4,740,002 valid held target depth pixels. No synthetic inputs, new learned parameters or estimated unseen geometry.
+
+| Historical projection | Coverage of held valid pixels | Within 10 cm of all held valid pixels | MAE covered | MAE common pixels |
+|---|---:|---:|---:|---:|
+| Ordinary latest frame | 89.93% | 87.80% | 2.339 cm | 2.339 cm |
+| Ordinary union z-buffer | 94.73% | 91.59% | 3.037 cm | 3.021 cm |
+| Ordinary 5-frame lower median | 94.73% | **92.45%** | **2.291 cm** | **2.241 cm** |
+| Preserve-latest fill | 94.73% | 92.43% | 2.392 cm | 2.339 cm |
+
+The conservative fill rule did **not** beat the strongest ordinary baseline and was not promoted as an accuracy improvement. The new reusable functionality is exact time-indexed spatial memory and cache-only geometric readout. The ordinary median increases whole-target within-10-cm coverage by 4.65 percentage points versus a single previous frame, but is a conventional multi-frame method, not novel ACWA reasoning. The data are calibrated sensor measurements with publisher camera poses, not a monocular 3D inference test. RGB/depth timestamps remain separate.
+
+Audit: independent PNG decoder (OpenCV vs Pillow) and independent quaternion transform checked all 40 observations; held prediction hashes frozen before target image reads; exact 18/18 query replay after raw source directory detached and cache relocated; explicit unknown and clock/coordinate mismatch handling. CPU wall 9.91 s for admission, projection, verification/replay and scoring (excluding data downloads/extraction); mean query 112 ms for four methods combined; peak RSS 879 MiB; native cache 346,001,666 bytes. One CPU run only, no claimed real-time or GPU benchmark. Full source-only reproducibility script and pre-registered scope are included; source archives, native cache and captures are not redistributed.
