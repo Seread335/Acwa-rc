@@ -1,6 +1,25 @@
-# Evaluation — source preview 0.2 (2027-01-01)
+# Evaluation — source preview 0.2.1 (2027-01-01)
 
 All results below are retrospective regression on previously exposed real benchmark data, not independent held-out accuracy claims. No synthetic inputs or new training during the integration, except exact deterministic reconstruction of the prior video bridge from its original real TRAIN set. No raw data or learned ACWA checkpoints accompany this public source release.
+
+## Light query readout (e315)
+
+Retrospective regression on the same three genuine source clips as e314, independently re-downloaded and byte-audited. All 48 native pooled records rebuilt with exactly matching tensor hashes. No new model training and no change to the stored native evidence.
+
+The initial subset loader copied initialized parameter tensors. It failed the resource gate: 4.4% load-plus-query wall reduction and 18.1% higher peak RSS despite loading fewer parameters. The corrected loader uses verified memory-mapped safetensors and meta-device construction with direct parameter assignment, retaining the same original architecture, dtype and values. This is a bounded engineering correction; it is not tuning against semantic labels.
+
+Five alternating paired fresh-process runs, same shared-model baseline and identical 10 text queries per source (30 source/query combinations):
+
+| Measurement (median CPU run) | Full shared pair | Light readout |
+|---|---:|---:|
+| Loaded parameters | 223,878,770 | 82,856,944 |
+| Model load | 1.175 s | 0.335 s |
+| Cached query | 1.450 s | 1.171 s |
+| Load + query wall | 2.663 s | 1.519 s |
+| Entire fresh-process wall incl. imports | 6.751 s | 5.495 s |
+| Peak RSS | 831.77 MiB | 742.38 MiB |
+
+The 4,590 returned-score comparisons across 10 runs had zero ranked-window or metadata disagreements; maximum score difference was 5.96e-8 (not bit-exact floating output). Locally extracted subset tensor files are 255,309,368 B and 76,152,680 B. They preserve exact original tensor types and values rather than compressing or quantizing weights. The source-only release does not distribute these generated subset files; users derive them locally from verified pretrained files. Raw video ingestion still needs the full encoder pair and does not receive this speedup.
 
 ## Unified audiovisual session integration (e314)
 

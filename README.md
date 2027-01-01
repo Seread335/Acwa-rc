@@ -6,13 +6,13 @@ ACWA-World explores how an AI system can retain, retrieve and associate sensory 
 
 The runnable baseline release, **Direct AV 0.4**, processes genuine audio waveforms and video frames with pretrained encoders. It stores native representations alongside their timestamps and original observations, allowing later queries without decoding the source again.
 
-The newest source preview, **[Perception Memory Core 0.2](perception-core/)**, extends direct file-to-native evidence and frozen LLM bridge interfaces with a unified, locally stored audiovisual session: ingest multiple recordings once, query shared memory and retrieve synchronized typed observations by time. The source release does not include private learned bridge checkpoints. Its independent raw-input cache inspection works without them.
+The newest source preview, **[Perception Memory Core 0.2.1](perception-core/)**, extends direct file-to-native evidence and frozen LLM bridge interfaces with a unified, locally stored audiovisual session: ingest multiple recordings once, query shared memory and retrieve synchronized typed observations by time. An optional locally extracted readout mode avoids loading the full sensory encoders for cached queries. The source release does not include private learned bridge checkpoints. Its independent raw-input cache inspection works without them.
 
 ## Releases
 
 | Version | Scope | Status |
 |---|---|---|
-| [Perception Memory Core 0.2](perception-core/) | Unified AV session, typed native memory, optional frozen LLM bridge source | New source preview |
+| [Perception Memory Core 0.2.1](perception-core/) | Unified AV session, typed native memory, optional frozen LLM bridge source | New source preview |
 | [Direct AV 0.4](direct-av/) | Audio recognition, video event retrieval, time-indexed native evidence | Runnable baseline |
 | [Sense 0.4](https://github.com/Seread335/Acwa-rc/tree/sense-0.4) | Experimental Omni integration | Earlier release |
 | [World RC16](README-RC16.md) | Calibrated spatial and acoustic state, small learned heads | Earlier release, retained |

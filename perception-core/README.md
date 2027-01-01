@@ -1,4 +1,4 @@
-# ACWA Perception Memory Core — 0.2 source preview
+# ACWA Perception Memory Core — 0.2.1 source preview
 
 ACWA is an experimental, local perception and memory component. This release extends the existing typed memory and Direct AV encoders with a shared, relocatable audiovisual session. Existing single-file commands remain available. It does not replace the older RC16 or Sense releases.
 
@@ -60,6 +60,19 @@ You can also use `python session.py build my-session my-session/existing-index1 
 - The session keeps the complete existing Direct AV native cache, including source timestamps, decoded PCM and uncompressed native arrays. It adds typed pooled tensors for existing model adapters, not another sensory model. Use `inspect` or `at` offline with encoder weights absent. If the original byte copy is moved away after verified admission, inspection reports it absent and verifies the retained cache rather than claiming a new source-media audit.
 - Search supports arbitrary new text queries using the established unconditioned visual readout and direct audio embeddings. An original query-conditioned visual score is available only for a seed query used during indexing. Search still loads the pretrained encoders for their text-side readout; it does not re-decode or re-encode the original recordings.
 - Relative retrieval scores do not establish event presence, sound-source identity, or general understanding. Unsupported and not-yet-observed time intervals return `unknown`. Keep the entire session directory together, and store it locally; the caches can contain private sensory data.
+
+## Optional light query mode (0.2.1)
+
+For an already indexed session, prepare the pinned text-side weights locally once:
+
+```sh
+python session.py prepare-readout readout
+python session.py search my-session "hands clapping" "water being poured" --readout-dir readout
+```
+
+The extractor reads the exact official original XCLIP and CLAP2 checkpoints and preserves only the native, unquantized text-side tensors and required projections in local files. Both subset checksums, expected tensor identities, and tokenizer/config files are verified. No new training or additional sensory compression is involved. The initial extraction requires the original encoders; subsequent light queries can run with their full checkpoint directories absent. Keep the original encoders if you want to index more recordings. The normal shared-model query remains the default.
+
+The light path instantiates the text architecture without allocating initialized full-size parameter copies, then assigns the verified native tensors. It loads approximately 82.86 million parameters rather than 223.88 million for a query. The two locally generated subset tensor files total about 331 MB; keeping both full and subset weights increases disk use. On the tested CPU, 5 alternating paired fresh-process runs on the same real session reduced median load-plus-query wall time by 43.0%; entire fresh-process time (including imports) by 18.6%; peak RSS by 10.7%. All returned window rankings matched, with maximum floating-point score difference below 0.000001. This is a query engineering optimization, not an improvement in recognition accuracy or video ingest speed.
 
 ## Verified experimental status
 

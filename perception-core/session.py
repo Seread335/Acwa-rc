@@ -106,18 +106,26 @@ def main():
  b=s.add_parser('build');b.add_argument('root');b.add_argument('paths',nargs='+')
  i=s.add_parser('inspect');i.add_argument('root')
  t=s.add_parser('at');t.add_argument('root');t.add_argument('source_sha');t.add_argument('at_us',type=int);t.add_argument('--as-of-us',type=int)
+ q=s.add_parser('prepare-readout');q.add_argument('root');q.add_argument('--xclip-dir',default=str(P/'models/xclip'));q.add_argument('--clap-dir',default=str(P/'models/xxs'))
  for cmd in ['ingest','search']:
   q=s.add_parser(cmd);q.add_argument('root')
   q.add_argument('inputs' if cmd=='ingest' else 'queries',nargs='+')
   q.add_argument('--xclip-dir',default=str(P/'models/xclip'));q.add_argument('--clap-dir',default=str(P/'models/xxs'))
   if cmd=='ingest':q.add_argument('--seed-queries',nargs='+',default=['a person interacting with objects','environmental sound'])
-  else:q.add_argument('--top',type=int,default=3)
+  else:q.add_argument('--top',type=int,default=3);q.add_argument('--readout-dir',help='Use a locally prepared text-side subset, without the full encoders')
  a=p.parse_args()
  if a.cmd=='build':r=build(a.root,a.paths)
  elif a.cmd=='inspect':r=inspect(a.root)
  elif a.cmd=='at':r=select(a.root,a.source_sha,a.at_us,a.as_of_us)
+ elif a.cmd=='prepare-readout':
+  from query_readout import extract
+  root=pathlib.Path(a.root);root.mkdir(exist_ok=False,parents=True)
+  r={'xclip':extract(a.xclip_dir,root/'xclip','xclip'),'clap':extract(a.clap_dir,root/'clap','clap')}
  else:
-  models,load_s=load(a.xclip_dir,a.clap_dir)
+  if a.cmd=='search' and a.readout_dir:
+   from query_readout import load as load_readout
+   root=pathlib.Path(a.readout_dir);models,load_s=load_readout(root/'xclip',root/'clap')
+  else:models,load_s=load(a.xclip_dir,a.clap_dir)
   r=ingest(a.root,a.inputs,models,a.seed_queries) if a.cmd=='ingest' else {'queries':search(a.root,a.queries,models,a.top)}
   r['load_s']=load_s
  print(json.dumps(r,indent=2))
