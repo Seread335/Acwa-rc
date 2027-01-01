@@ -1,13 +1,14 @@
-# ACWA Perception Memory Core — 0.1 source preview
+# ACWA Perception Memory Core — 0.2 source preview
 
-ACWA is an experimental, local perception and memory component. This release adds a typed, checksummed memory interface and direct raw-file video/audio encoders on top of the earlier Direct AV work. It does not replace the older RC16 or Sense releases.
+ACWA is an experimental, local perception and memory component. This release extends the existing typed memory and Direct AV encoders with a shared, relocatable audiovisual session. Existing single-file commands remain available. It does not replace the older RC16 or Sense releases.
 
 ## What is included
 
 - **Native input:** XCLIP video encoder (8 distinct real frames in an explicitly selected time window) and CLAP2-XXS waveform encoder (no speech-to-text). Exact encoder outputs, intermediate final hidden states, physical frame timestamps or PCM samples, and source hashes are retained. The language bridge uses the encoder's native pooled vector; ACWA does not additionally quantize or compress it.
 - **Typed memory:** local verified records, strict modality checks, exact tensor types/shapes/checksums and explicit unknown state.
+- **AV session:** reuse the established Direct AV 2-second synchronized native cache, with multiple source recordings in one typed memory. A single shared encoder load supports new text queries across all sources; the source media need not be reopened. The causal time lookup refuses to return a window before its end.
 - **Optional LLM bridge source:** three model-specific small adapters for one shared frozen SmolLM2-135M. The research checkpoints are **not distributed in this public source preview**. A compatible, verified private checkpoint directory is required for `ask`. The raw encoder and cache inspection work without any learned ACWA bridge weights.
-- Not a general-purpose 3D model, an AGI, synchronized multimodal fusion, or a claim of real-time full-frame video understanding. Existing spatial bridge reads an explicitly typed metric relation from a calibrated geometry system; raw 3D input is not included in this CLI.
+- Not a general-purpose 3D model, an AGI, learned cross-modal semantic fusion, or a claim of real-time full-frame video understanding. Existing spatial bridge reads an explicitly typed metric relation from a calibrated geometry system; raw 3D input is not included in this CLI.
 
 ## Run locally
 
@@ -39,6 +40,26 @@ python cli.py ask audio cache-audio --weights /path/to/private-weights
 ```
 
 `inspect` verifies all native tensor hashes without loading the encoder. For the optional LLM path, the code checks the exact checkpoint hashes and frozen base parameters. Three learned adapters are model-specific; the evidence interface is model-independent, but transfer of weights to other LLMs is not automatic.
+
+## Unified AV session (0.2)
+
+From the same `perception-core` directory and Python environment (keep the sibling `direct-av` directory from this repository):
+
+```sh
+# Both files are local recordings with actual video and audio streams.
+python session.py ingest my-session /path/to/recording1.mp4 /path/to/recording2.mp4
+python session.py inspect my-session
+python session.py search my-session "hands clapping" "water being poured"
+# Replace SOURCE_SHA with the actual 64-character source hash in my-session/session.json.
+# Times are microseconds, relative to the common source origin.
+python session.py at my-session SOURCE_SHA 3000000 --as-of-us 4000000
+```
+
+You can also use `python session.py build my-session my-session/existing-index1 my-session/existing-index2` to join already verified Direct AV caches located inside the session directory. The directory must not already contain a typed memory. Avoid Python's optimized `-O` mode; integrity checks use assertions, and these checks are not an authentication or untrusted-code sandbox.
+
+- The session keeps the complete existing Direct AV native cache, including source timestamps, decoded PCM and uncompressed native arrays. It adds typed pooled tensors for existing model adapters, not another sensory model. Use `inspect` or `at` offline with encoder weights absent. If the original byte copy is moved away after verified admission, inspection reports it absent and verifies the retained cache rather than claiming a new source-media audit.
+- Search supports arbitrary new text queries using the established unconditioned visual readout and direct audio embeddings. An original query-conditioned visual score is available only for a seed query used during indexing. Search still loads the pretrained encoders for their text-side readout; it does not re-decode or re-encode the original recordings.
+- Relative retrieval scores do not establish event presence, sound-source identity, or general understanding. Unsupported and not-yet-observed time intervals return `unknown`. Keep the entire session directory together, and store it locally; the caches can contain private sensory data.
 
 ## Verified experimental status
 

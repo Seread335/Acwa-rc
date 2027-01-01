@@ -1,6 +1,28 @@
-# Evaluation — source preview 0.1 (2027-01-01)
+# Evaluation — source preview 0.2 (2027-01-01)
 
 All results below are retrospective regression on previously exposed real benchmark data, not independent held-out accuracy claims. No synthetic inputs or new training during the integration, except exact deterministic reconstruction of the prior video bridge from its original real TRAIN set. No raw data or learned ACWA checkpoints accompany this public source release.
+
+## Unified audiovisual session integration (e314)
+
+Retrospective integration regression on three predetermined, previously exposed real Perception Test clips. Publisher ZIP bytes were downloaded twice and matched the original receipts. The same existing pretrained XCLIP and CLAP2-XXS weights and Direct AV decoder/index/readouts were reused without training.
+
+| Measurement | Result |
+|---|---:|
+| Original source videos / bytes | 3 / 22,933,142 |
+| Decoded video frames / physically selected frames | 1,561 / 192 |
+| Actual decoded PCM samples per channel (sum over sources) | 2,360,297 |
+| Full synchronized 2-second windows / typed records | 24 / 48 |
+| Audited native arrays / bytes | 432 / 31,833,888 |
+| Exact cached query results vs existing standalone Direct AV | 15/15 queries, 234 returned ranked entries |
+| Causal lookup and missing observation checks | 104/104 |
+| Original media removed; typed cache inspection with encoder weights absent | 48/48 |
+| CPU total ingestion across three clips, excluding shared model load | 15.30 s |
+| Standalone three-source query wall (separate model loads) | 4.152 s |
+| Unified final-code query wall (one shared model load) | 2.399 s |
+
+Query results preserved all returned scores and ranks exactly. The indicative wall-time reduction (42.2%) is from sharing model loads and existing cache reuse, not a new model-accuracy improvement. These were single-run timings, not a statistically controlled speed benchmark. Source-independent cache inspection with model weights unavailable was also verified through the actual CLI. New query search still needs the corresponding official encoder checkpoints for text-side readout; it does not require original recordings. The default raw AV command was independently smoke-tested on one real recording.
+
+This demonstrates **one reusable AV session** rather than another isolated experimental model. No independent semantic accuracy claim or novel model-training achievement. The original 2-second sampling and model-specific representation limitations remain. No protected media, private benchmark identifiers, derived native arrays or trained weights are distributed.
 
 ## Direct raw file integration (e304)
 
