@@ -207,6 +207,10 @@ class Catalog:
         arrays,metadata=ix.exact_bundle(key)
         if metadata['source_sha256']!=source or ix.entries[key]['modality']!=modality:raise ValueError('native source/type mismatch')
         return dict(status='observed',observation=selected,stream_id=key,encoder_id=metadata['encoder_id'],metadata=metadata,arrays=arrays)
+    def model_features(self,relative):
+        """Open a verified, explicitly linked same-source model-feature cache."""
+        from aria_features import LinkedAriaFeatures
+        return LinkedAriaFeatures(self,relative)
     def project(self,source,request):
         if source not in self.sources:return dict(unknown('unknown_source'),depths={},keys=[])
         kind,_,meta=self.sources[source]

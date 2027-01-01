@@ -1,4 +1,4 @@
-# ACWA Perception Memory Core — 0.3.2 source preview
+# ACWA Perception Memory Core — 0.3.3 source preview
 
 ACWA is an experimental, local perception and memory component. This release extends the existing typed memory and Direct AV encoders with a shared, relocatable audiovisual session. Existing single-file commands remain available. It does not replace the older RC16 or Sense releases.
 
@@ -15,6 +15,8 @@ ACWA is an experimental, local perception and memory component. This release ext
 - **Source-scoped perception catalog (0.3.1):** one API and CLI reference existing AV and spatial cache directories, expose exact numeric observations, and delegate query and projection to the verified engines. Independent recordings retain distinct clocks and coordinate frames. No learned fusion, additional sensor encoding, or duplicated native cache is introduced.
 
 - **Same-recording Aria native observation (0.3.2):** synchronized actual RGB, direct eight-channel PCM and calibrated stereo estimates under one source identity and integer device clock. The new adapter reads a local VRS and supplied publisher open-loop estimated poses. It does not infer speech, video semantics or sound direction, and the estimated depth is not measured ground truth.
+
+- **Same-source model representations (0.3.3):** optional linked XCLIP and CLAP feature cache over causal windows of actual Aria RGB and waveform. Native tensors and exact geometric observations share a verified source and query time. This is an interface for a downstream model, not evidence an LLM already combines all three modalities.
 
 ## Run locally
 
@@ -180,3 +182,44 @@ cat = Catalog("my-memory")
 ```
 
 For CLI metadata lookup use `catalog.py at my-memory SOURCE_SHA QUERY_NS ASOF_NS --clock "Aria device nanoseconds" --frame "estimated MPS odometry world metres"`. The query instant must be a selected RGB timestamp, the availability cutoff must reach that query, and the domain must match. This conservative selection does not return a future sample or silently substitute another frame. Existing AV and RGB-D cache directories can be listed with `--av` and `--spatial` alongside `--aria` in one catalog; different source identities are never implicitly synchronized. Semantic AV search continues to apply only to encoded AV sessions, and the calibrated RGB-D projection command remains separate from Aria estimated stereo. No new learned weights are needed for this Aria adapter.
+
+
+## Same-recording model-native AV representations (0.3.3)
+
+This optional layer links frozen audio and visual encoder outputs to the calibrated stereo estimate at the same actual Aria query instant. The original native Aria catalog remains immutable. The linked feature directory is a separate verified child of the catalog root, pinned to the exact parent source and manifest. It is not another unrelated source added under the same identity.
+
+Use the Aria SDK environment from 0.3.2 for planning and native extraction, and the pinned model environment from the installation instructions for encoding/readout. They are separate environments because the current Aria package's MoviePy/Pillow requirement conflicts with the pinned model Pillow version. Do not alter the original recording, make synthetic frames, or supply unverified poses.
+
+Example with already-ingested actual Aria source under `my-memory/aria`:
+
+```sh
+# Aria SDK environment (actual VRS and matching pose cache already verified)
+python aria_features.py plan my-memory /path/actual.vrs   --indices 20 30 40 50 60 70 80 90 100 110   --seed-query "a person moving through a room"   --seed-query "objects in a room"   --seed-query "environmental sound"   --new-query "a person walking"   --new-query "a voice speaking" > selected-windows.json
+python aria_features.py prepare my-memory features /path/actual.vrs selected-windows.json
+python aria_features.py verify-source my-memory features /path/actual.vrs
+
+# Pinned model environment, original official checkpoint files already fetched
+python aria_features.py encode my-memory features
+python aria_features.py inspect my-memory features
+python verify_aria_features.py my-memory features --reencode
+```
+
+The selection uses exactly eight actual timestamp-nearest RGB frames in a two-second interval, up to 125 ms from each 250 ms bin centre, and 32,000 actual native 16 kHz samples per channel ending no later than the query. The native microphone source has eight channels; CLAP's intrinsic representation may downmix them, but the original multichannel PCM and integer timestamps are retained. Exact selected RGB arrays are saved once per source frame index; the original continuous PCM segment is saved once for the overlapping windows. This is not full-native-frame-rate video encoding. Spatial depth follows the existing Aria stereo estimate; no unseen surfaces, audio direction, speech transcription, or new semantic recognition is inferred.
+
+Use actual device-clock nanoseconds from the plan. The read-only native bundle API is:
+
+```python
+from catalog import Catalog
+catalog = Catalog("my-memory")
+linked = catalog.model_features("features")
+# actual query_ns and asof_ns are integer device time from selected-windows.json.
+# result = linked.native("video", query_ns, asof_ns,
+#                        clock="Aria device nanoseconds",
+#                        frame="estimated MPS odometry world metres")
+# result["arrays"] holds original XCLIP model tensors, including
+# vision_last_hidden, mit_last_hidden, mit_pool, video_embeds.
+# "audio" returns CLAP's direct waveform embedding; "spatial" returns
+# the existing exact matched estimated spatial native bundle.
+```
+
+For the CLI use `aria_features.py at ROOT features QUERY_NS ASOF_NS --clock "Aria device nanoseconds" --frame "estimated MPS odometry world metres"` to inspect the linked records. Provide a real cutoff `aria_features.py search ROOT features ASOF_NS "a person walking"` for new query retrieval. No future windows can be returned; the scores rank candidate intervals rather than verify an event occurred. The ordinary native readout is preserved. No new ACWA model parameters are trained, and the linked feature cache is not a final language-model bridge.

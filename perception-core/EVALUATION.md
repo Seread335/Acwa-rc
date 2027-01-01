@@ -152,3 +152,32 @@ The first RGB query has no full causal PCM window and the first two have no elig
 A second native SDK decode of the actual VRS checked all 24 RGB arrays, 23 actual waveform windows and original timestamp indices, 22 stereo pairs and all derived spatial arrays. Full decoded 8-channel PCM and timestamp-stream hashes matched the initial causal reader. Independent quaternion formula pose conversion max error 5.55e-16, independent homogeneous backprojection max error 0 m. The cache was relocated after the original input paths were detached, with 69/69 exact native bundles and 72 slot-level causal checks; wrong clock/frame, future, missing and unknown-source cases rejected. The measurements are local CPU implementation tests, not network latency, live camera tracking throughput or semantic recognition. No additional learned parameters or semantic accuracy improvement.
 
 Backward-compatibility regression: rebuilt the same three earlier real AV recordings and one calibrated TUM RGB-D sequence (all source bytes independently verified). The new catalog opened the existing 0.3.1 manifest without migration: 88 existing typed records, 176 causal checks, 234 same-cache AV readout rows and 72 spatial projection hashes exactly matched earlier API behavior. A mixed catalog containing those four recordings and the Aria source (five distinct source identities, 157 records) preserved all three old readout paths and 69 actual Aria native bundles; 48 wrong source-clock domain requests returned unknown. The mixed manifest was 2,485 bytes, without duplicating the underlying native caches. It does not create false alignment between independent recordings.
+
+
+## Same-source frozen model-native evidence (0.3.3; E319)
+
+The same previously exposed E318 Aria recording and matching publisher open-loop pose archive were independently re-downloaded exactly twice. The E318 raw cache manifest was rebuilt byte-exact. Ten fixed actual RGB query indices (20, 30, ..., 110) were chosen from source metadata only, with two-second causal windows. All ten were available. These overlapping windows span **10.999 seconds of one recording**, not ten independent events. At the sample's approximately 10 RGB frames/sec source rate, the encoder consumes four selected actual frames/sec within each window; this does not establish real-time native-FPS processing.
+
+| Actual integration check | Result |
+|---|---:|
+| Aligned query windows (video, audio, estimated spatial) | 10/10 |
+| Unique source RGB frames / repeated selections | 44 / 80 |
+| Unique retained native PCM samples per channel (8 channels) | 175,977 |
+| Native feature streams / saved feature arrays | 20 / 190 |
+| Native readout bundles including existing linked geometry | 30 (320 arrays) |
+| Independent original SDK decode audit | all 44 selected RGB and 175,977 PCM samples/channel exact |
+| Same-cache new text query readout rows | 75/75 exact |
+| Re-encode same actual input from local retained arrays | 190/190 exact; 75/75 scores and ranks exact |
+| Availability and wrong-domain checks | 22 |
+| Raw selected AV bytes / native encoded evidence bytes | 653,035,736 / 13,519,692 |
+| Total additional linked cache bytes | 666,605,143 |
+| CPU prepare / independent source re-decode | 7.325 s / 7.028 s |
+| CPU encoding including input audit and full encoder load | 8.904 s (RSS 2,328 MiB) |
+| CPU visual preprocessing / visual forward (10 windows) | 1.074 s / 3.102 s |
+| CPU CLAP audio preparation + encoding batch | 0.107 s |
+| Ordinary direct vs linked query (5 query terms, 75 rows) | 0.175 s / 0.230 s |
+| Re-encode and comparison (10 windows) | 5.523 s (same runtime) |
+
+Actual frozen XCLIP parameter count 196,585,729 and frozen CLAP2-XXS 27,293,041 (223,878,770 total reused parameters; no extra learned parameters). Example native XCLIP shapes per window: `vision_last_hidden` 8 × 50 × 768, `mit_last_hidden` 1 × 8 × 512, `mit_pool` and `video_embeds` 1 × 512; CLAP direct waveform embedding 1 × 224. The raw native source arrays and pre-existing estimated spatial bundles are still accessible without compression by ACWA. CLAP model-native output is the existing encoder's returned embedding, not every hidden activation.
+
+Same recording, original source bytes, actual frame and sample timestamps, source identity, geometry stream key and parent manifest verified. Source paths detached and entire parent/catalog relocated; exact same-cache verification and independent re-encoding from retained real input passed. A different source identity, changed parent hash, changed scope or feature index hash, and path outside the catalog root are rejected. The five new text queries were not seed queries during encoding; all relative ranked rows exactly match ordinary readout, not ground-truth labels. No accuracy improvement, speed win, semantic generalization or successful language-model joint reasoning is claimed. This is verified direct model-native data access for future downstream model testing.
