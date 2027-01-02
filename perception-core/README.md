@@ -1,4 +1,4 @@
-# ACWA Perception Memory Core — 0.4.3 integrated source preview
+# ACWA Perception Memory Core — 0.4.4 integrated source preview
 
 ACWA is an experimental, local perception and memory component. This release extends the existing typed memory and Direct AV encoders with a shared, relocatable audiovisual session. Existing single-file commands remain available. It does not replace the older RC16 or Sense releases.
 
@@ -17,6 +17,10 @@ ACWA is an experimental, local perception and memory component. This release ext
 - **Same-recording Aria native observation (0.3.2):** synchronized actual RGB, direct eight-channel PCM and calibrated stereo estimates under one source identity and integer device clock. The new adapter reads a local VRS and supplied publisher open-loop estimated poses. It does not infer speech, video semantics or sound direction, and the estimated depth is not measured ground truth.
 
 - **Same-source model representations (0.3.3):** optional linked XCLIP and CLAP feature cache over causal windows of actual Aria RGB and waveform. Native tensors and exact geometric observations share a verified source and query time. This is an interface for a downstream model, not evidence an LLM already combines all three modalities.
+
+## Optional classifier evidence (0.4.4)
+
+An independent encoder can supply its original class scores and latent tensors as a typed readout over an existing AV session. The new [classifier interface](CLASSIFIER.md) preserves the model identity, class order, observed time support and causal availability. Several encoders may coexist without automatic fusion. Scores are uncalibrated evidence, not verified facts. No new learned weights or classifier are included.
 
 ## Anonymous directional memory (0.4.3 source preview)
 

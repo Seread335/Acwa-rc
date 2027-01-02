@@ -32,18 +32,18 @@ def verified_single(path):
         records[k]=dict(m)
     return mem,dict(manifest_sha=digest(path/'memory/manifest.json'),native_proof_sha=digest(path/'native-proof.json'),records=records)
 
-def declare(root,singles,catalog):
-    root=pathlib.Path(root).resolve();entries=[];seen=set()
+def declare(root,singles,catalog,readouts=()):
+    root=pathlib.Path(root).resolve();entries=[];seen=set();bound_paths=[]
     for rel in singles:
-        path=child(root,rel);rel=str(path.relative_to(root));_,m=verified_single(path)
+        path=child(root,rel);bound_paths.append(path);rel=str(path.relative_to(root));_,m=verified_single(path)
         for rec in m['records'].values():
             identity=(rec['source_sha'],rec['modality'])
             if identity in seen:raise ValueError('duplicate single source/modality')
             seen.add(identity)
         entries.append(dict(path=rel,**m))
-    cat=None
+    cat=None;c=None
     if catalog is not None:
-        path=child(root,catalog);safe_tree(path);c=Catalog(path)
+        path=child(root,catalog);bound_paths.append(path);safe_tree(path);c=Catalog(path)
         for source,(kind,_,meta) in c.sources.items():
             for modality in meta['modalities']:
                 # An explicit same-recording acoustic timeline may supplement a standalone
@@ -51,7 +51,31 @@ def declare(root,singles,catalog):
                 if (source,modality) in seen and not(kind=='acoustic' and modality=='audio' and meta['clock']==AV_CLOCK):raise ValueError('ambiguous source/modality')
         cat=dict(path=str(path.relative_to(root)),sha=digest(path/'catalog.json'))
     if not entries and not cat:raise ValueError('no evidence')
-    return dict(schema=SCHEMA,singles=entries,catalog=cat)
+    out=dict(schema=SCHEMA,singles=entries,catalog=cat)
+    if readouts:
+        from classifier_session import ClassifierSession
+        if c is None:raise ValueError('classifier overlay requires an AV catalog')
+        overlays=[];keys=set()
+        for rel in readouts:
+            path=child(root,rel);safe_tree(path)
+            if any(path==q or path in q.parents or q in path.parents for q in bound_paths):raise ValueError('overlapping classifier cache')
+            bound_paths.append(path);obj=ClassifierSession(path);m=obj.m
+            key=(m['source_sha'],m['model_sha'],m['modality'],m['encoder'])
+            if key in keys:raise ValueError('duplicate classifier overlay')
+            keys.add(key)
+            source=m['source_sha']
+            if source not in c.sources or c.sources[source][0]!='av':raise ValueError('classifier source needs exact AV base')
+            _,base_path,base_meta=c.sources[source]
+            if base_meta['clock']!=m['clock'] or base_meta['frame']!=m['frame'] or m['modality'] not in base_meta['modalities']:raise ValueError('classifier/base domain mismatch')
+            _,_,mem=c.av[base_path]
+            supported={tuple(x['interval_us']):x['available_after_us'] for x in mem.manifest['records'].values() if x['source_sha']==source and x['modality']==m['modality']}
+            for span,available in zip(obj.arrays['span_us'],obj.arrays['available_us']):
+                k=tuple(map(int,span))
+                if k not in supported or int(available)<supported[k]:raise ValueError('classifier interval/availability does not match AV base')
+            overlays.append(dict(path=str(path.relative_to(root)),manifest_sha=digest(path/'classifier-session.json'),
+                                 source_sha=source,model_sha=m['model_sha'],modality=m['modality'],encoder=m['encoder']))
+        out['readouts']=overlays
+    return out
 
 class QueryMemory:
     def __init__(self):self.data={}
@@ -80,15 +104,21 @@ class World:
     def __init__(self,root,manifest=None):
         self.root=pathlib.Path(root).resolve();m=manifest or read(self.root/'world.json')
         if m['schema']!=SCHEMA:raise ValueError('world schema')
-        if declare(self.root,[e['path']for e in m['singles']],m['catalog']['path']if m['catalog']else None)!=m:raise ValueError('world evidence changed')
+        if declare(self.root,[e['path']for e in m['singles']],m['catalog']['path']if m['catalog']else None,[e['path'] for e in m.get('readouts',[])])!=m:raise ValueError('world evidence changed')
         self.manifest=m;self.single={};self.memory=QueryMemory();self.host=None
         for e in m['singles']:
             mem,_=verified_single(child(self.root,e['path']))
             for k,rec in e['records'].items():self.single[(rec['source_sha'],rec['modality'])]=(mem,k,rec)
         self.catalog=Catalog(child(self.root,m['catalog']['path'])) if m['catalog'] else None
+        self.readouts={}
+        if m.get('readouts'):
+            from classifier_session import ClassifierSession
+            for e in m['readouts']:
+                obj=ClassifierSession(child(self.root,e['path']))
+                self.readouts[(e['source_sha'],e['model_sha'],e['modality'],e['encoder'])]=obj
     @classmethod
-    def build(cls,root,singles=(),catalog=None):
-        root=pathlib.Path(root).resolve();m=declare(root,singles,catalog);obj=cls(root,m)
+    def build(cls,root,singles=(),catalog=None,readouts=()):
+        root=pathlib.Path(root).resolve();m=declare(root,singles,catalog,readouts);obj=cls(root,m)
         with (root/'world.json').open('x') as f:json.dump(m,f,indent=2)
         return obj
     def attach(self,model,weights):
@@ -110,8 +140,16 @@ class World:
         if r['status']!='observed':return r,None
         pool=r['arrays']['mit_pool' if kind=='video' else 'native_embedding'][0]
         return dict(status='observed',source_sha=source,stream_id=r['stream_id'],feature_sha=sha(pool)),pool
+    def classifier_native(self,source,model_sha,modality,encoder,at,asof,*,clock,frame=None):
+        obj=self.readouts.get((source,model_sha,modality,encoder))
+        if obj is None:return unknown('no_classifier_overlay')
+        return obj.native(at,asof,clock=clock,frame=frame)
     def query(self,q):
         op=q['op'];source=q['source_sha'];clock=q['clock']
+        if op=='class_scores':
+            obj=self.readouts.get((source,q['model_sha'],q['modality'],q['encoder']))
+            if obj is None:return unknown('no_classifier_overlay')
+            return obj.at(q['at'],q['asof'],clock=clock,frame=q.get('frame'),top=q.get('top'))
         if op in ('audio','video'):
             r,x=self.resolve_av(source,op,q['at'],q['asof'],clock)
             if x is None:return r
@@ -151,15 +189,17 @@ class World:
             return r
         raise ValueError('unsupported operation')
     def inspect(self):
-        return dict(single_sources=[dict(source_sha=k[0],modality=k[1],interval_us=v[2]['interval_us'])for k,v in self.single.items()],catalog=self.catalog.inspect()if self.catalog else None)
+        out=dict(single_sources=[dict(source_sha=k[0],modality=k[1],interval_us=v[2]['interval_us'])for k,v in self.single.items()],catalog=self.catalog.inspect()if self.catalog else None)
+        if self.readouts:out['readouts']=[obj.inspect() for obj in self.readouts.values()]
+        return out
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);s=p.add_subparsers(dest='cmd',required=True)
-    c=s.add_parser('bind');c.add_argument('root');c.add_argument('--single',action='append',default=[]);c.add_argument('--catalog')
+    c=s.add_parser('bind');c.add_argument('root');c.add_argument('--single',action='append',default=[]);c.add_argument('--catalog');c.add_argument('--readout',action='append',default=[])
     c=s.add_parser('inspect');c.add_argument('root')
     c=s.add_parser('query');c.add_argument('root');c.add_argument('requests');c.add_argument('--weights');c.add_argument('--model',default=str(P/'text_model'))
     a=p.parse_args();t=time.perf_counter()
-    if a.cmd=='bind':out=World.build(a.root,a.single,a.catalog).inspect()
+    if a.cmd=='bind':out=World.build(a.root,a.single,a.catalog,a.readout).inspect()
     elif a.cmd=='inspect':out=World(a.root).inspect()
     else:
         w=World(a.root);stats=w.attach(a.model,a.weights)if a.weights else None
