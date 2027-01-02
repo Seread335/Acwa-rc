@@ -1,4 +1,4 @@
-# ACWA Perception Memory Core — 0.4.1 integrated source preview
+# ACWA Perception Memory Core — 0.4.2 integrated source preview
 
 ACWA is an experimental, local perception and memory component. This release extends the existing typed memory and Direct AV encoders with a shared, relocatable audiovisual session. Existing single-file commands remain available. It does not replace the older RC16 or Sense releases.
 
@@ -17,6 +17,10 @@ ACWA is an experimental, local perception and memory component. This release ext
 - **Same-recording Aria native observation (0.3.2):** synchronized actual RGB, direct eight-channel PCM and calibrated stereo estimates under one source identity and integer device clock. The new adapter reads a local VRS and supplied publisher open-loop estimated poses. It does not infer speech, video semantics or sound direction, and the estimated depth is not measured ground truth.
 
 - **Same-source model representations (0.3.3):** optional linked XCLIP and CLAP feature cache over causal windows of actual Aria RGB and waveform. Native tensors and exact geometric observations share a verified source and query time. This is an interface for a downstream model, not evidence an LLM already combines all three modalities.
+
+## Calibrated acoustic bearing (0.4.2 source preview)
+
+An optional four-microphone, measured-calibration bearing session accepts native 48 kHz PCM32 and supplied recorded sensor rotations. It exposes a typed horizontal bearing estimate and exact window-scoped numeric evidence through the existing catalog and world APIs. It does not detect speaker activity, infer range or identity, or translate sound into text. No calibration data or weights are bundled. See [input contract and commands](BEARING.md).
 
 ## Lightweight offline readout (0.4.1)
 

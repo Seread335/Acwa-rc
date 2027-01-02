@@ -122,6 +122,9 @@ class World:
         if not self.catalog or source not in self.catalog.sources:return unknown('unknown_source')
         kind,_,m=self.catalog.sources[source]
         if (clock,q.get('frame'))!=(m['clock'],m['frame']):return unknown('coordinate_or_clock_mismatch')
+        if op=='bearing':
+            if kind!='bearing':return unknown('absent_bearing_observation')
+            return self.catalog.bearing[source].at(q['at'],q['asof'],frame=q['frame'],clock=clock)
         if op=='acoustic':
             if kind!='acoustic':return unknown('absent_acoustic_observation')
             return self.catalog.acoustic[source].query(q['start'],q['end'],q['asof'])
