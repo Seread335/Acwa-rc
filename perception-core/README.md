@@ -1,4 +1,4 @@
-# ACWA Perception Memory Core — 0.4.2 integrated source preview
+# ACWA Perception Memory Core — 0.4.3 integrated source preview
 
 ACWA is an experimental, local perception and memory component. This release extends the existing typed memory and Direct AV encoders with a shared, relocatable audiovisual session. Existing single-file commands remain available. It does not replace the older RC16 or Sense releases.
 
@@ -17,6 +17,12 @@ ACWA is an experimental, local perception and memory component. This release ext
 - **Same-recording Aria native observation (0.3.2):** synchronized actual RGB, direct eight-channel PCM and calibrated stereo estimates under one source identity and integer device clock. The new adapter reads a local VRS and supplied publisher open-loop estimated poses. It does not infer speech, video semantics or sound direction, and the estimated depth is not measured ground truth.
 
 - **Same-source model representations (0.3.3):** optional linked XCLIP and CLAP feature cache over causal windows of actual Aria RGB and waveform. Native tensors and exact geometric observations share a verified source and query time. This is an interface for a downstream model, not evidence an LLM already combines all three modalities.
+
+## Anonymous directional memory (0.4.3 source preview)
+
+A new optional component accepts caller-supplied calibrated unit rays, measured camera rotations, exact frame timestamps and availability; associates nearby directions at a fixed 15° gate and retains world-frame bearing for at most 0.5 s. It is integrated with the existing native store, catalog and World API. Its typed state distinguishes observations from predictions and reports unknown for missing poses or unsupported query times. No detector, new learned weights, range or identity inference is included.
+
+See [input contract and commands](DIRECTION.md) and the [evaluation record](EVALUATION.md). Source-detached queries require only NumPy; input processing needs SciPy. No private dataset, calibration or learned checkpoint is distributed.
 
 ## Calibrated acoustic bearing (0.4.2 source preview)
 

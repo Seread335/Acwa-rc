@@ -232,3 +232,27 @@ The adapter uses measured impulse responses and recorded orientation, fixed spec
 The generic source-only adapter and catalog/world integration were verified on eight already-exposed 60-second real recordings (480 seconds, 9,592 native causal windows). All 19,184 raw and smoothed angle predictions matched the frozen private reference exactly; full score maps differ by at most 2.78e-16 due to floating-point reduction order. The 552,960,000 raw PCM bytes match the native six-channel recordings; the four mapped channels alone are used for bearing. All 690,624 nearest measured directions match; no resampling or compression substitutes for waveform. In the actual source/calibration/pose-detached world readout, 9,592 valid predictions, 9,592 not-yet-available requests and 9,592 mismatched-domain queries behaved as expected, as did 9,592 catalog results and 80 window-scoped native waveform/map checks. The offline readout imported no Torch, SciPy or HDF5. Verification on the CPU container: ingest plus verification of eight independent caches 7.59 seconds (peak RSS 373.59 MiB); opening the detached world 1.44 seconds, subsequent audit queries 0.90 seconds (peak RSS 48.67 MiB). This is offline recorded replay, not live sensor or semantic-model latency; no cross-room or overlapping-talker generalization claim.
 
 A real mono LibriSpeech excerpt was also decoded losslessly and used to verify backward compatibility against the original 0.4.1 implementation: 215/215 legacy world query outputs matched when the new implementation reopened the old manifest, and 215/215 also matched in a mixed catalog with a bearing source. The new bearing source remained accessible in that mixed catalog. The pinned NumPy 2.2.6 offline environment independently replayed all eight bearing sources without SciPy, Torch or HDF5. Model-backed AV and RGB-D inference were not rerun in this integration pass.
+
+
+## Directional world memory (0.4.3, I54–I56)
+
+A fixed, ordinary geometric baseline was evaluated on recordings from the public EasyCom dataset (publisher revision pinned for private reproducibility; dataset license remains separate from Apache-2.0 source code). It uses anonymous calibrated observation rays and measured sensor rotation. No identities or ground-truth target labels are accepted by the inference component.
+
+In the prospective I55 evaluation on four previously unopened 20 fps, 60-second clips, comparing world-frame stationary direction with local-frame stationary direction on naturally missed observations, the pooled common angular MAE decreased from 3.5146° to 2.1406° (39.09%); predictions within 10° increased from 130/141 to 141/141. Unsupported in-view stale predictions decreased from 202 to 167 (17.33%; missing annotation support does not prove absence). There were 35 natural reappearance events. This is bearing accuracy on a constrained measured-pose task, not metric 3-D accuracy, identity tracking or semantic understanding. All of these clips are now exposed; no independent reserve remains in this dataset.
+
+I56 integrated exactly the fixed successful algorithm. Across eight previously evaluated recordings (I54 and I55, 9,600 frames at 20 fps, 19,661 calibrated observations, 20,367 track-state rows), replay of the original source-hashed detector output and independently reobtained measured calibration/pose files reproduced all eight frozen state-file hashes. Local/world ray components matched exactly (maximum absolute difference 0), as did anonymous track indices, age, observation status and measured field support. All 24 causal-prefix checks passed. This is a retrospective engineering regression, not a second independent accuracy result.
+
+| CPU measurement | Result |
+|---|---:|
+| Exact frame/boundary World queries | 9,640 / 9,640 |
+| Original bearing compatibility (one actual 60-second source, 1,199 windows) | 3,597 / 3,597 queries |
+| Original acoustic compatibility (one actual LibriSpeech utterance) | 215 / 215 queries |
+| Mixed catalog (direction, old bearing, old acoustic; separate source clocks) | 5,017 / 5,017 queries |
+| Total post-detector direction ingest, eight recordings | 0.619 s |
+| Total cached direct frame-state reads | 0.267 s |
+| Direction stores (including exact caller observation arrays and state) | 4,054,559 bytes |
+| Added learned parameters | 0 |
+
+Source-detached replay through a fresh NumPy-only Python 3.12 environment preserved the query results without SciPy, Torch, detectors, model weights or input packages. Twelve additional API boundary checks used transformed copies of genuine inputs (invalid pose, gaps, delayed availability, missing timestamps, read-only native results and corruption rejection); these are software correctness probes, not additional accuracy examples. Native ray caches are not raw video and omit detector cost; the measured I55 video decode + detector time was 49.67 s for 240 s of source footage, separate from the post-detector runtime. AV semantics, RGB-D projection accuracy and generalization were not rerun in this integration.
+
+The direction_session.py source includes no detector or private data. The user supplies calibration/poses/rays; the implementation is not an independent claim of learned novelty. No dataset images, waveform recordings, source-derived individual records, calibration samples or learned weights are bundled. See [DIRECTION.md](DIRECTION.md).
